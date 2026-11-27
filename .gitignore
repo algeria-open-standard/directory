@@ -1,0 +1,7 @@
+data/
+server/bin/
+*.exe
+*.log
+node_modules/
+dist/
+.env
