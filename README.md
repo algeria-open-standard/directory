@@ -44,7 +44,8 @@ there: one binary then runs the whole site.
 ```sh
 cd server && go test ./...          # needs the scratch database aos_directory_test
 cd web && pnpm exec tsc -b && pnpm exec oxlint src && pnpm build
-cd web && pnpm check:examples   # the browser reader against the examples of the standard (core 0.2)
+cd web && pnpm check:examples   # the browser reader against the vectors of the standard (formats/*/examples/vectors.json)
+cd web && pnpm sync:standard    # refreshes the copies of the standard's vocabularies the reader checks codes against
 PW=<path of playwright-core> node e2e/journey.cjs shots
 ```
 
@@ -56,11 +57,22 @@ through the directory.
 
 ## The site
 
+- **Sharing a copy** (`/share`) happens in the browser too: the holder of an
+  employee file ticks what a copy keeps, the rest is withheld as the core
+  defines (`web/src/lib/aos/hr.ts`, and a ZIP writer in `zip.ts` that writes
+  what the strict reader reads), and the copy is read again before it is
+  saved. `pnpm check:examples` holds it to the example of the standard, entry
+  for entry. Under the verdict of an employee file, `/verify` lays out its
+  payslips, and prints the verified result on one or two pages.
 - **Verifying a file** happens in the browser: the file is read there and is
   sent nowhere. Only the identifiers of the sealing keys are asked of the
   directory. The reader is the reference implementation of the standard,
-  rewritten for a page (`web/src/lib/aos`), and must reach the same verdicts on
-  the published examples.
+  rewritten for a page (`web/src/lib/aos`), and must reach the verdicts the
+  standard publishes for its examples (`vectors.json` of each format). It
+  takes any file of the standard by its media type: the container, the chain,
+  the seals and their dates are verified whatever the format; the content is
+  checked for `.hr`, and of a `.firm`, a `.books` or an `.invoice` the page
+  says that the content was not checked.
 - **AOS Signer**, the desktop application that keeps a company's key, has its
   page at `/signer`, with the download. `pnpm build` first runs
   `web/scripts/signer-release.mjs`: it copies the build found beside this

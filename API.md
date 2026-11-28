@@ -142,10 +142,63 @@ Only keys that are `active`, `closed` or `revoked` are published; a key is never
 
 The log is a hash chain: entry *n* is
 `{ "seq", "at", "kind", "kid", "holder": { "name", "identifiers" }, "detail", "previous", "hash" }`
-where `kind` is `key-registered`, `key-closed`, `key-revoked`, `holder-validated` or `holder-closed`,
-`previous` is the hash of entry *n* − 1 (`null` for the first) and `hash` is
+where `kind` is `key-registered`, `key-closed`, `key-revoked`, `holder-validated`, `holder-closed` or
+`seal-witnessed`, `previous` is the hash of entry *n* − 1 (`null` for the first) and `hash` is
 `sha-256:<hex>` of the UTF-8 bytes of the entry serialised as JSON **without** its `hash` member,
 members in the order written here. `head` is the hash of the last entry.
+
+### Witnessing a seal (what a tool that seals writes)
+
+`spec/trust.md` 5.8 and `spec/seal.md` 6 of the standard, to the letter. The
+holder of a published key sends the fingerprint of a seal it made; the
+directory writes it in the public log with the time and answers a receipt.
+
+```
+POST /witness
+Content-Type: application/jose
+
+<the request: a JWS in compact serialization>
+```
+
+No cookie, no `X-AOS` header: the request is authenticated by its own
+signature, made with the key that made the seal.
+
+| | |
+| --- | --- |
+| Protected header | `{ "alg": "EdDSA" \| "ES256", "typ": "aos-witness-request+jws", "kid" }`, these three members and no other |
+| Payload | `{ "fingerprint": "sha-256:<64 hex>", "directory": "<host of PUBLIC_URL, with its port if it has one>" }`, these two and no other |
+
+The server checks, in this order: the shape (a repeated member is refused), that
+`directory` is its own name (case set aside), that it publishes a key under
+`kid`, the signature with that key (whose type must be the one of `alg`), that
+the key is active now, then whether it already witnessed this fingerprint for
+this key.
+
+| Answer | Body | When |
+| --- | --- | --- |
+| `201` | `{ "receipt": "<compact JWS>" }` | witnessed now |
+| `200` | `{ "receipt": "<compact JWS>" }` | already witnessed for this key: the first receipt, character for character |
+| `400 invalid` | error | not a request |
+| `400 wrong_directory` | error | the request names another directory |
+| `404 unknown_key` | error | no published key under `kid` |
+| `403 signature_invalid` | error | the signature does not verify with that key |
+| `403 key_not_active` | error | the key is `closed` or `revoked`, or its organisation is `closed` |
+| `429 rate_limited` | error | too many requests for this key, or from this visitor |
+
+The receipt is a compact JWS sealed with the key of the directory:
+
+| | |
+| --- | --- |
+| Protected header | `{ "alg": "EdDSA", "typ": "aos-witness+jws", "kid": "<kid of the directory key>" }` |
+| Payload | `{ "fingerprint", "kid": "<the key that asked>", "witnessedAt": "YYYY-MM-DDThh:mm:ssZ", "directory", "log": { "seq", "hash" } }`, members in this order |
+
+and the entry written in the log is
+`{"seq":n,"at":"<witnessedAt>","kind":"seal-witnessed","kid":null,"holder":null,"detail":{"fingerprint":"sha-256:…"},"previous":"…","hash":"…"}`:
+it names neither the key nor its holder.
+
+Every answer of `/witness`, errors included, carries `Access-Control-Allow-Origin: *`
+and `Cache-Control: no-store`. `OPTIONS /witness` answers `204` with
+`Access-Control-Allow-Methods: POST, OPTIONS` and `Access-Control-Allow-Headers: Content-Type`.
 
 ## Accounts
 
@@ -192,6 +245,11 @@ change anything, two-factor enabled on the account (`409 totp_needed`).
 | `POST /api/keys/{id}/close` | `{ "code" }` | The key, `closed` from now: it was replaced. Needs the current two-factor code (`totp_invalid`). |
 | `POST /api/keys/{id}/revoke` | `{ "reason", "since", "code" }` | The key, `revoked`. `since` is optional, not in the future, and defaults to now: the moment from which the key must not be believed. |
 | `DELETE /api/keys/{id}` | | `204`, only while `pending_proof` |
+| `GET /api/keys/{id}/witnesses` | | `{ "total", "receipts": [{ "fingerprint", "witnessedAt", "log": { "seq", "hash" }, "receipt" }, …] }`: the seals witnessed for this key, newest first, 100 at most. Only for a key of the signed-in user's organisation (`404` otherwise). |
+
+A key also carries `witnessed`, the number of seals witnessed for it, and
+`lastWitnessedAt` (`null` when none). This is where a holder finds a seal it
+did not make. Nobody else is shown which key a fingerprint was witnessed for.
 
 ### Proof of possession
 
@@ -286,7 +344,7 @@ gives 200 organisations at most, those `in_review` first, the longest wait at th
 writes a line `document-read` in the journal. Actions of the journal: `signup`, `email-confirmed`,
 `document-added`, `document-removed`, `document-read`, `organisation-submitted`, `organisation-validated`,
 `organisation-refused`, `organisation-closed`, `key-deposited`, `key-registered`, `key-closed`, `key-revoked`,
-`key-deleted`, `totp-enabled`, `totp-disabled`, `password-changed`, `password-reset`, `admin-signed-in`,
+`key-deleted`, `seal-witnessed`, `totp-enabled`, `totp-disabled`, `password-changed`, `password-reset`, `admin-signed-in`,
 `admin-created-or-reset`.
 
 **Protocol**: answers carry `Cache-Control: public, max-age=60`. An address that names nothing answers
@@ -299,3 +357,21 @@ written as it is (no `\u` escape for letters outside ASCII, nor for `<`, `>`, `&
 order (`{"algorithm":"EdDSA"}`, `{"reason":"compromised","since":"…"}`, `{"verification":"documents"}`,
 `{"closedOn":"2027-02-28"}`, or `{}`). The published entry is those bytes with `,"hash":"sha-256:…"` added
 before the closing brace: a verifier removes that member and hashes what is left.
+
+**Witnessing**: what `spec/trust.md` 5.8 leaves to the directory, as `server/` does it.
+
+- The name of the directory is the host of `PUBLIC_URL`, with its port if it has one, in lowercase.
+- The body is read up to 8 KiB; whitespace around the request is set aside. `Content-Type` is not checked.
+- A key is active when its status is `active`, it has no end of validity in the past, and its organisation is
+  `validated`. A key of a `closed` organisation, a `closed` key and a `revoked` key all answer `key_not_active`.
+  A key still `pending_proof` is not published: `unknown_key`.
+- Limits: 120 requests an hour for a key, counted once the signature has verified (so that nobody can use up
+  the allowance of a key that is not theirs), and 600 requests an hour for a visitor, counted first. Both
+  answer `429 rate_limited`. A request already witnessed counts as a request.
+- `witnessedAt` is the clock of the server at the moment the request was read, to the second. The receipt is
+  kept as it was answered: asking again gives the same characters, even after the key of the directory changed.
+- The same fingerprint asked by two keys is witnessed twice, once for each: two entries of the log, two receipts.
+- The receipt is sealed with the one key the directory has today. The directory does not yet publish the keys
+  it sealed with before: nothing is published about a rotation, as the standard has not written it.
+- Each witnessed seal writes a line `seal-witnessed` in the journal, with the organisation, the `kid`, the
+  fingerprint and the rank of the entry. The journal is read by administrators only.

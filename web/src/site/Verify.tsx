@@ -1,11 +1,15 @@
-import { CircleCheck, CircleDashed, CircleHelp, CircleMinus, CircleX, EyeOff, FileCheck2, FileUp, Fingerprint, Link2, LoaderCircle, RotateCcw, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { CalendarCheck, CalendarClock, CircleCheck, CircleDashed, CircleHelp, CircleMinus, CircleX, EyeOff, FileCheck2, FileOutput, FileUp, Fingerprint, Link2, LoaderCircle, Printer, RotateCcw, ShieldCheck, TriangleAlert } from 'lucide-react'
 import { useRef, useState, type DragEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 
 import { khatamPath, Weave } from '@/design/motifs'
 import { Notice, Button, cx, Status, type Tone } from '@/design/ui'
 import type { Key } from '@/i18n/en'
-import { directoryLookup, verify, type Finding, type Report, type SegmentReport } from '@/lib/aos/verify'
+import { describeHr, type HrContent } from '@/lib/aos/hr'
+import { believedDirectories, directoryLookup, verify, type Finding, type Report, type SegmentReport } from '@/lib/aos/verify'
 import { useDates, useI18n } from '@/lib/i18n'
+
+import { Payslips } from './Payslips'
 
 /*
  * Verifying a file, on the page. The file is read by the browser and goes
@@ -15,6 +19,10 @@ import { useDates, useI18n } from '@/lib/i18n'
  * The page never says a bare "valid". A file is sealed, partly sealed, not
  * sealed or invalid, and each segment shows its own state: of a segment
  * without a seal, nothing proves who wrote it or that it was not changed.
+ *
+ * Each seal has a time: witnessed by the directory, when its receipt lies
+ * beside the seal, or only declared by whoever sealed. A key that was revoked
+ * is believed for a witnessed seal alone.
  */
 
 const MAX = 512 * 1024 * 1024
@@ -38,7 +46,7 @@ function Verdict({ icon: Icon, title, answer }: { icon: typeof ShieldCheck; titl
   const { t } = useI18n()
   const [tone, mark, label] = answer
   return (
-    <div className="bg-white p-6">
+    <div className="bg-white p-6 print:px-5 print:py-3">
       <p className="flex items-center gap-2 text-sm text-ink-3">
         <Icon className="size-4" aria-hidden="true" />
         {title}
@@ -54,19 +62,23 @@ function Verdict({ icon: Icon, title, answer }: { icon: typeof ShieldCheck; titl
 function useFindingText() {
   const { t } = useI18n()
   return (f: Finding) => {
+    // some findings say why in what they are about: the sentence is then its own
+    const precise = `finding.${f.code}.${f.about ?? ''}` as Key
+    if (f.about && t(precise) !== precise) return t(precise)
     const key = `finding.${f.code}` as Key
     const text = t(key, { about: f.about ?? '' })
     return text === key ? `${f.code}${f.about ? ` (${f.about})` : ''}` : text
   }
 }
 
-function Segment({ segment, last }: { segment: SegmentReport; last: boolean }) {
+function Segment({ segment, last, brief }: { segment: SegmentReport; last: boolean; brief?: boolean }) {
   const { t } = useI18n()
   const dates = useDates()
   const seal = segment.seals.find((s) => s.kind === 'seal' && s.role === 'issuer') ?? segment.seals[0]
   const sealed = segment.sealing === 'sealed'
   const unsealed = segment.sealing === 'unsealed'
   const origin = seal?.origin
+  const time = seal?.valid ? seal.time : undefined
   const withheld = segment.parts.filter((p) => p.state === 'withheld').length
   const partType = (type: string) => {
     const key = `part.${type}` as Key
@@ -86,7 +98,7 @@ function Segment({ segment, last }: { segment: SegmentReport; last: boolean }) {
           </svg>
         </span>
       </div>
-      <article className={cx('card min-w-0 p-5 sm:p-6', !last && 'mb-6')}>
+      <article className={cx('card min-w-0 p-5 sm:p-6 print:p-4', !last && 'mb-6')}>
         <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <div className="min-w-0">
             <p className="text-sm text-ink-3">
@@ -108,7 +120,7 @@ function Segment({ segment, last }: { segment: SegmentReport; last: boolean }) {
             {t('verify.about', { name: segment.person.name })}
           </p>
         )}
-        <dl className="mt-4 grid gap-x-8 gap-y-3 border-t border-paper-3 pt-4 sm:grid-cols-2">
+        <dl className="mt-4 grid gap-x-8 gap-y-3 border-t border-paper-3 pt-4 sm:grid-cols-2 [&>div]:min-w-0">
           <div>
             <dt className="text-sm text-ink-3">{t('verify.seal')}</dt>
             <dd className="mt-0.5">
@@ -141,6 +153,7 @@ function Segment({ segment, last }: { segment: SegmentReport; last: boolean }) {
                     {origin.entry?.verification && <span className="text-ink-3">, {t(`verification.${origin.entry.verification}` as Key)}</span>}
                   </p>
                   {origin.entry?.holderClosedOn && <p className="text-sm text-ink-3">{t('verify.origin.closed', { date: dates.day(origin.entry.holderClosedOn) })}</p>}
+                  {origin.note && <p className="mt-1 text-sm text-ink-3">{t(`verify.origin.note.${origin.note}` as Key, { date: dates.day(origin.note === 'revoked-since' ? origin.entry?.revokedAt : origin.entry?.validUntil) })}</p>}
                 </>
               ) : origin?.status === 'unknown-key' || !origin ? (
                 <Status tone="pending" icon={CircleHelp}>
@@ -151,19 +164,39 @@ function Segment({ segment, last }: { segment: SegmentReport; last: boolean }) {
                   {t('verify.origin.unreachable')}
                 </Status>
               ) : (
-                <Status tone="alert" icon={CircleX}>
-                  {t(`verify.origin.${origin.status}` as Key, { name: origin.entry?.holder.name ?? '' })}
+                <Status tone="alert" icon={CircleX} className="!items-start [&_svg]:mt-0.5">
+                  {t((origin.status === 'revoked' && time?.status === 'proven' ? 'verify.origin.revoked.after' : `verify.origin.${origin.status}`) as Key, { name: origin.entry?.holder.name ?? '', date: dates.day(origin.entry?.revokedAt) })}
                 </Status>
               )}
             </dd>
           </div>
+          {time && (
+            <div className="sm:col-span-2">
+              <dt className="text-sm text-ink-3">{t('verify.time')}</dt>
+              <dd className="mt-0.5">
+                {time.status === 'proven' ? (
+                  <>
+                    <Status tone="ok" icon={CalendarCheck}>
+                      {t('verify.time.proven', { date: dates.moment(time.at) })}
+                    </Status>
+                    {time.log && <p className="mt-1 text-sm text-ink-3">{t('verify.time.log', { seq: time.log.seq })}</p>}
+                  </>
+                ) : (
+                  <Status tone="neutral" icon={CalendarClock}>
+                    {t('verify.time.declared')}
+                  </Status>
+                )}
+              </dd>
+            </div>
+          )}
         </dl>
         <div className="mt-4 border-t border-paper-3 pt-4">
           <p className="text-sm text-ink-3">
             {t('verify.parts', { count: segment.parts.length })}
             {withheld > 0 && <span>, {t('verify.parts.withheld', { count: withheld })}</span>}
           </p>
-          <ul className="mt-2 grid gap-1.5">
+          {/* on paper, when the payslips follow, the count above is enough: what was withheld is listed under them */}
+          <ul className={cx('mt-2 grid grid-cols-[minmax(0,1fr)] gap-1.5 print:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] print:gap-x-10', brief && 'print:hidden')}>
             {segment.parts.map((p) => (
               <li key={p.path} className="flex items-center justify-between gap-4 text-[0.95rem]">
                 <span className="min-w-0">
@@ -190,18 +223,32 @@ export default function Verify() {
   const [busy, setBusy] = useState(false)
   const [file, setFile] = useState<{ name: string; size: number } | null>(null)
   const [report, setReport] = useState<Report | null>(null)
+  // what an employee file says, shown under its verdict; and its bytes, kept on the page for a copy to share
+  const [hr, setHr] = useState<HrContent | null>(null)
+  const [bytes, setBytes] = useState<Uint8Array | null>(null)
+  const [printedAt, setPrintedAt] = useState('')
+  const navigate = useNavigate()
+  const dates = useDates()
   const [problem, setProblem] = useState<Key | null>(null)
 
   async function read(f: File | undefined) {
     if (!f) return
     setReport(null)
+    setHr(null)
+    setBytes(null)
     setProblem(null)
     if (f.size > MAX) return setProblem('verify.tooLarge')
     if (!('DecompressionStream' in window) || !crypto?.subtle) return setProblem('verify.oldBrowser')
     setBusy(true)
     setFile({ name: f.name, size: f.size })
     try {
-      setReport(await verify(new Uint8Array(await f.arrayBuffer()), directoryLookup()))
+      // the receipts believed are those of the directory of this site, known by the key it publishes
+      const data = new Uint8Array(await f.arrayBuffer())
+      const judged = await verify(data, directoryLookup(), await believedDirectories(window.location.host))
+      setHr(judged.format === 'hr' ? await describeHr(data) : null)
+      setBytes(data)
+      setPrintedAt(new Date().toISOString())
+      setReport(judged)
     } catch {
       setProblem('verify.failed')
     } finally {
@@ -215,14 +262,21 @@ export default function Verify() {
   }
   const reset = () => {
     setReport(null)
+    setHr(null)
+    setBytes(null)
     setFile(null)
     setProblem(null)
     if (input.current) input.current.value = ''
   }
 
   const notAos = report?.findings.some((f) => f.code === 'not-aos' || f.code === 'container')
+  // the name of the format, or a plain word for one this page was not told of
+  const formatName = (format: string) => {
+    const key = `verify.format.${format}` as Key
+    return t(key) === key ? t('verify.format.other') : t(key)
+  }
   const errors = report?.findings.filter((f) => f.level === 'error') ?? []
-  const warnings = report?.findings.filter((f) => f.level === 'warning') ?? []
+  const warnings = report?.findings.filter((f) => f.level === 'warning' && f.code !== 'content-not-checked') ?? []
   const state = report ? stateOf(report) : 'invalid'
   const StateIcon = STATE[state].icon
 
@@ -231,7 +285,7 @@ export default function Verify() {
       <Weave className="absolute inset-x-0 top-0 -z-10 h-[34rem] rtl:-scale-x-100" opacity={0.45} fade="linear-gradient(to bottom, black, transparent)" />
       <div className="wrap max-w-4xl pt-10 pb-8 lg:pt-16">
         <h1 className="text-[clamp(2.2rem,5vw,3.6rem)]">{t('verify.title')}</h1>
-        <p className="mt-4 max-w-2xl text-lg text-ink-2">{t('verify.lead')}</p>
+        <p className={cx('mt-4 max-w-2xl text-lg text-ink-2', report && 'print:hidden')}>{t('verify.lead')}</p>
 
         {!report && (
           <div
@@ -246,7 +300,7 @@ export default function Verify() {
             {busy ? <LoaderCircle className="size-10 animate-spin text-forest" aria-hidden="true" /> : <FileUp className="size-10 text-forest" aria-hidden="true" />}
             <p className="mt-4 font-display text-2xl">{busy ? t('verify.reading', { name: file?.name ?? '' }) : t('verify.drop')}</p>
             <p className="mt-1 text-ink-3">{t('verify.drop.hint')}</p>
-            <input ref={input} id="file" type="file" accept=".hr,application/zip" className="sr-only" onChange={(e) => void read(e.target.files?.[0])} />
+            <input ref={input} id="file" type="file" accept=".hr,.firm,.books,.invoice,application/zip" className="sr-only" onChange={(e) => void read(e.target.files?.[0])} />
             <Button className="mt-6" disabled={busy} onClick={() => input.current?.click()}>
               <FileCheck2 aria-hidden="true" />
               {t('verify.choose')}
@@ -256,6 +310,14 @@ export default function Verify() {
               {t('verify.private')}
             </p>
           </div>
+        )}
+        {!report && !busy && (
+          <p className="mt-5 text-sm text-ink-3">
+            {t('share.fromVerify.text')}{' '}
+            <Link to="/share" viewTransition className="link font-medium text-forest">
+              {t('share.fromVerify')}
+            </Link>
+          </p>
         )}
         {problem && (
           <Notice tone="alert" icon={TriangleAlert} className="mt-6" title={t(problem)}>
@@ -269,11 +331,20 @@ export default function Verify() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="min-w-0 truncate">
               <code className="text-[0.95rem] font-medium">{file?.name}</code>
+              {report.format && !notAos && <span className="ms-3 text-sm text-ink-3">{formatName(report.format)}</span>}
             </p>
-            <Button variant="outline" size="small" onClick={reset}>
-              <RotateCcw aria-hidden="true" />
-              {t('verify.another')}
-            </Button>
+            <div className="flex flex-wrap gap-2 print:hidden">
+              {!notAos && (
+                <Button variant="outline" size="small" onClick={() => window.print()}>
+                  <Printer aria-hidden="true" />
+                  {t('pay.print')}
+                </Button>
+              )}
+              <Button variant="outline" size="small" onClick={reset}>
+                <RotateCcw aria-hidden="true" />
+                {t('verify.another')}
+              </Button>
+            </div>
           </div>
 
           {notAos ? (
@@ -298,6 +369,11 @@ export default function Verify() {
                 </div>
               </div>
 
+              {report.content === 'not-checked' && (
+                <Notice tone="pending" icon={TriangleAlert} className="mt-4" title={t('verify.content.unchecked', { format: report.format ?? '' })}>
+                  {t('verify.content.unchecked.text')}
+                </Notice>
+              )}
               {errors.length > 0 && (
                 <Notice tone="alert" icon={CircleX} className="mt-4" title={t('verify.errors')}>
                   <ul className="grid gap-1">
@@ -323,13 +399,32 @@ export default function Verify() {
                 </Notice>
               )}
 
-              <h2 className="mt-12 text-3xl">{t('verify.segments')}</h2>
+              <h2 className="mt-12 text-3xl print:mt-6">{t('verify.segments')}</h2>
               <ol className="mt-6">
                 {report.segments.map((s, i) => (
-                  <Segment key={s.sequence} segment={s} last={i === report.segments.length - 1} />
+                  <Segment key={s.sequence} segment={s} last={i === report.segments.length - 1} brief={hr !== null} />
                 ))}
               </ol>
               <p className="mt-8 text-sm text-ink-3">{t('verify.limit')}</p>
+
+              {/* what the file says of salary, under its verdict and never without it */}
+              {hr && <Payslips hr={hr} report={report} />}
+
+              {/* giving part of the file: the page that prepares the copy takes the file from here */}
+              {hr && report.valid && bytes && (
+                <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t-2 border-ink pt-5 print:hidden">
+                  <div className="min-w-0">
+                    <h2 className="text-xl">{t('share.fromVerify')}</h2>
+                    <p className="mt-1 text-ink-2">{t('share.fromVerify.text')}</p>
+                  </div>
+                  <Button onClick={() => void navigate('/share', { state: { name: file?.name ?? 'file.hr', bytes }, viewTransition: true })}>
+                    <FileOutput aria-hidden="true" />
+                    {t('share.fromVerify')}
+                  </Button>
+                </div>
+              )}
+              {/* a printed page says where it comes from, and that only the file proves */}
+              <p className="mt-8 hidden text-sm text-ink-2 print:block">{t('pay.printed', { site: window.location.host, at: dates.moment(printedAt) })}</p>
             </>
           )}
         </div>

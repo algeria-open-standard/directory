@@ -21,6 +21,48 @@ const STATE: Record<DirectoryKey['status'], [Tone, typeof CircleCheck, Key]> = {
   revoked: ['alert', CircleX, 'key.revoked'],
 }
 
+/**
+ * The seals the directory witnessed for a key. This is where a holder finds a
+ * seal it did not make: nobody else is shown which key a seal was dated for.
+ */
+function WitnessedSeals({ k }: { k: DirectoryKey }) {
+  const { t } = useI18n()
+  const dates = useDates()
+  const [open, setOpen] = useState(false)
+  const { data } = useQuery({ queryKey: [...KEYS, k.id, 'witnesses', k.witnessed], queryFn: () => api.keyWitnesses(k.id), enabled: open })
+  if (k.witnessed === 0) return <p className="text-sm text-ink-3">{t('key.witnessed.none')}</p>
+  return (
+    <div>
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-2">
+        <span>
+          {t('key.witnessed', { count: k.witnessed })}
+          {k.lastWitnessedAt && <span className="text-ink-3">, {t('key.witnessed.last', { date: dates.moment(k.lastWitnessedAt) })}</span>}
+        </span>
+        <Button size="small" variant="quiet" className="-my-1" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          {t(open ? 'key.witnessed.hide' : 'key.witnessed.show')}
+        </Button>
+      </p>
+      {open && data && (
+        <div className="rise mt-3">
+          <p className="max-w-2xl text-sm text-ink-3">{t('key.witnessed.text')}</p>
+          <ol className="mt-3 divide-y divide-paper-3 border-y border-paper-3">
+            {data.receipts.map((w) => (
+              <li key={w.log.seq} className="grid gap-x-6 gap-y-0.5 py-2.5 text-sm sm:grid-cols-[13rem_minmax(0,1fr)_auto] sm:items-baseline">
+                <bdi>{dates.moment(w.witnessedAt)}</bdi>
+                <code className="truncate text-xs text-ink-2" title={w.fingerprint}>
+                  {w.fingerprint.slice(0, 24)}…{w.fingerprint.slice(-8)}
+                </code>
+                <span className="text-ink-3">{t('key.witnessed.entry', { seq: w.log.seq })}</span>
+              </li>
+            ))}
+          </ol>
+          {data.total > data.receipts.length && <p className="mt-2 text-sm text-ink-3">{t('key.witnessed.latest')}</p>}
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** Reads what was pasted or chosen: a public key file of the reference tool ({ kid, jwk }) or a bare JWK. Never a private key. */
 function readKey(text: string): { jwk?: Jwk; problem?: Key } {
   let value: { jwk?: Jwk & { d?: string } } & Jwk & { d?: string }
@@ -277,6 +319,7 @@ export function KeysPage() {
                     </span>
                   )}
                 </p>
+                {k.status !== 'pending_proof' && <WitnessedSeals k={k} />}
                 <div className="flex flex-wrap gap-2">
                   {k.status === 'pending_proof' && (
                     <>

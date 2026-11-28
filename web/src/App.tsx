@@ -7,6 +7,7 @@ import { useI18n } from './lib/i18n'
 import { DirectoryList, DirectoryOrganisation } from './site/Directory'
 import Home from './site/Home'
 import Shell from './site/Shell'
+import Share from './site/Share'
 import Signer from './site/Signer'
 import Verify from './site/Verify'
 import { KeysPage, SecurityPage } from './space/Keys'
@@ -34,6 +35,7 @@ export default function App() {
         <Route path="directory" element={<DirectoryList />} />
         <Route path="directory/:id" element={<DirectoryOrganisation />} />
         <Route path="verify" element={<Verify />} />
+        <Route path="share" element={<Share />} />
         <Route path="signer" element={<Signer />} />
         <Route path="*" element={<Lost />} />
       </Route>

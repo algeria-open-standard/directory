@@ -147,6 +147,9 @@ function Footer() {
           <Link to="/verify" className={link}>
             {t('nav.verify')}
           </Link>
+          <Link to="/share" className={link}>
+            {t('nav.share')}
+          </Link>
           <Link to="/signer" className={link}>
             {t('nav.signer')}
           </Link>

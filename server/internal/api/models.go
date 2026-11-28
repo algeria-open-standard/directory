@@ -292,20 +292,24 @@ type Key struct {
 	ValidUntil         *string  `json:"validUntil"`
 	RevokedAt          *string  `json:"revokedAt"`
 	RevocationReason   *string  `json:"revocationReason"`
+	// how many seals the directory witnessed for this key, and when the last one
+	Witnessed       int64   `json:"witnessed"`
+	LastWitnessedAt *string `json:"lastWitnessedAt"`
 
 	organisation     int64
 	challengeExpires *time.Time
 }
 
 const keyColumns = `id, organisation_id, kid, jwk, algorithm, label, status, challenge, challenge_expires_at,
-	registered_at, valid_from, valid_until, revoked_at, revocation_reason`
+	registered_at, valid_from, valid_until, revoked_at, revocation_reason,
+	(SELECT count(*) FROM witnesses w WHERE w.key_id = keys.id), (SELECT max(w.witnessed_at) FROM witnesses w WHERE w.key_id = keys.id)`
 
 func scanKey(row pgx.Row) (Key, error) {
 	var k Key
 	var raw []byte
-	var registered, from, until, revoked *time.Time
+	var registered, from, until, revoked, witnessed *time.Time
 	err := row.Scan(&k.ID, &k.organisation, &k.Kid, &raw, &k.Algorithm, &k.Label, &k.Status, &k.Challenge, &k.challengeExpires,
-		&registered, &from, &until, &revoked, &k.RevocationReason)
+		&registered, &from, &until, &revoked, &k.RevocationReason, &k.Witnessed, &witnessed)
 	if err != nil {
 		return k, err
 	}
@@ -313,6 +317,7 @@ func scanKey(row pgx.Row) (Key, error) {
 		return k, err
 	}
 	k.ChallengeExpiresAt, k.RegisteredAt, k.ValidFrom, k.ValidUntil, k.RevokedAt = stampPtr(k.challengeExpires), stampPtr(registered), stampPtr(from), stampPtr(until), stampPtr(revoked)
+	k.LastWitnessedAt = stampPtr(witnessed)
 	if k.Status != "pending_proof" {
 		k.Challenge, k.ChallengeExpiresAt = nil, nil
 	}
@@ -382,7 +387,7 @@ type logEntry struct {
 	At       string         `json:"at"`
 	Kind     string         `json:"kind"`
 	Kid      *string        `json:"kid"`
-	Holder   logHolder      `json:"holder"`
+	Holder   *logHolder     `json:"holder"`
 	Detail   map[string]any `json:"detail"`
 	Previous *string        `json:"previous"`
 }
@@ -396,25 +401,40 @@ func hashOf(body []byte) string {
 // it records: the act and its trace are written together or not at all. The
 // table is locked so that two acts cannot take the same place in the chain.
 func appendLog(ctx context.Context, tx pgx.Tx, at time.Time, kind string, kid *string, holder Organisation, detail map[string]any) error {
-	if _, err := tx.Exec(ctx, `LOCK TABLE public_log IN EXCLUSIVE MODE`); err != nil {
-		return err
+	_, _, err := writeLog(ctx, tx, at, kind, kid, &logHolder{Name: holder.Name, Identifiers: holder.Identifiers}, detail)
+	return err
+}
+
+// lockLog keeps every other writer of the public log out until the
+// transaction ends: what is read of the log after it cannot change under it.
+func lockLog(ctx context.Context, tx pgx.Tx) error {
+	_, err := tx.Exec(ctx, `LOCK TABLE public_log IN EXCLUSIVE MODE`)
+	return err
+}
+
+// writeLog writes an entry and gives its rank and its hash. An entry that
+// names nobody (a witnessed seal) has a null key and a null holder.
+func writeLog(ctx context.Context, tx pgx.Tx, at time.Time, kind string, kid *string, holder *logHolder, detail map[string]any) (int64, string, error) {
+	if err := lockLog(ctx, tx); err != nil {
+		return 0, "", err
 	}
 	var seq int64
 	var previous *string
 	err := tx.QueryRow(ctx, `SELECT seq, hash FROM public_log ORDER BY seq DESC LIMIT 1`).Scan(&seq, &previous)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return err
+		return 0, "", err
 	}
 	if detail == nil {
 		detail = map[string]any{}
 	}
-	entry := logEntry{Seq: seq + 1, At: stamp(at), Kind: kind, Kid: kid, Holder: logHolder{Name: holder.Name, Identifiers: holder.Identifiers}, Detail: detail, Previous: previous}
+	entry := logEntry{Seq: seq + 1, At: stamp(at), Kind: kind, Kid: kid, Holder: holder, Detail: detail, Previous: previous}
 	body, err := jose.Marshal(entry)
 	if err != nil {
-		return err
+		return 0, "", err
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO public_log (seq, at, body, previous, hash) VALUES ($1, $2, $3, $4, $5)`, entry.Seq, at, string(body), previous, hashOf(body))
-	return err
+	hash := hashOf(body)
+	_, err = tx.Exec(ctx, `INSERT INTO public_log (seq, at, body, previous, hash) VALUES ($1, $2, $3, $4, $5)`, entry.Seq, at, string(body), previous, hash)
+	return entry.Seq, hash, err
 }
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }

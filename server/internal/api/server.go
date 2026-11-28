@@ -38,10 +38,15 @@ type Limits struct {
 	Signup int
 	// Mail: e-mails asked for per address (confirmation, reset), per hour.
 	Mail int
+	// Witness: seals a key may ask the directory to witness, per hour. It is
+	// published (API.md): the standard asks a directory to say its limit.
+	Witness int
+	// WitnessVisitor: requests to witness a visitor may send, per hour, whatever they hold.
+	WitnessVisitor int
 }
 
 // DefaultLimits are those of a deployment.
-var DefaultLimits = Limits{Login: 10, Signup: 5, Mail: 5}
+var DefaultLimits = Limits{Login: 10, Signup: 5, Mail: 5, Witness: 120, WitnessVisitor: 600}
 
 type Config struct {
 	Pool   *pgxpool.Pool
@@ -80,6 +85,13 @@ func New(cfg Config) (*Server, error) {
 	if cfg.Limits == (Limits{}) {
 		cfg.Limits = DefaultLimits
 	}
+	// a limit left unset is the one of a deployment
+	if cfg.Limits.Witness <= 0 {
+		cfg.Limits.Witness = DefaultLimits.Witness
+	}
+	if cfg.Limits.WitnessVisitor <= 0 {
+		cfg.Limits.WitnessVisitor = DefaultLimits.WitnessVisitor
+	}
 	cfg.PublicURL = strings.TrimRight(cfg.PublicURL, "/")
 	s := &Server{Config: cfg, host: u.Host, secure: u.Scheme == "https", limiter: newLimiter()}
 	s.handler = s.routes()
@@ -102,6 +114,9 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("GET /organisations/{scheme}/{file}", s.open(s.protocolOrganisation))
 	mux.HandleFunc("GET /snapshot.json", s.open(s.protocolSnapshot))
 	mux.HandleFunc("GET /log.json", s.open(s.protocolLog))
+	// and the one address of the protocol that writes: a fingerprint in, a receipt out
+	mux.HandleFunc("POST /witness", s.witness)
+	mux.HandleFunc("OPTIONS /witness", s.witnessOptions)
 
 	// accounts
 	mux.HandleFunc("POST /api/auth/signup", s.signup)
@@ -132,6 +147,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("POST /api/keys/{id}/close", s.user(s.closeKey))
 	mux.HandleFunc("POST /api/keys/{id}/revoke", s.user(s.revokeKey))
 	mux.HandleFunc("DELETE /api/keys/{id}", s.user(s.deleteKey))
+	mux.HandleFunc("GET /api/keys/{id}/witnesses", s.user(s.keyWitnesses))
 
 	// the administration of the directory
 	mux.HandleFunc("POST /api/admin/login", s.adminLogin)

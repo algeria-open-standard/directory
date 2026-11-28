@@ -125,3 +125,71 @@ export async function readZip(bytes: Uint8Array, limits = LIMITS): Promise<Map<s
   if (expected !== dirAt) fail('data between the last entry and the central directory')
   return files
 }
+
+/** Deflates bytes as a raw stream. */
+async function deflate(data: Uint8Array): Promise<Uint8Array> {
+  const stream = new Blob([data as BlobPart]).stream().pipeThrough(new CompressionStream('deflate-raw'))
+  return new Uint8Array(await new Response(stream).arrayBuffer())
+}
+
+const utf8 = new TextEncoder()
+
+/**
+ * Writes an archive as the standard asks (AOS Core, 2): the entries in the
+ * order given, "mimetype" first and stored, the others deflated, no extra
+ * field, no data descriptor, names in UTF-8, a fixed date so that the same
+ * content gives the same archive. It is the writer of the reference
+ * implementation (writeZip of impl/js/src/zip.mjs), for a page: what it writes,
+ * the strict reader above reads.
+ */
+export async function writeZip(entries: { name: string; data: Uint8Array }[]): Promise<Uint8Array> {
+  const chunks: Uint8Array[] = []
+  const central: Uint8Array[] = []
+  const seen = new Set<string>()
+  let offset = 0
+  for (const { name, data } of entries) {
+    if (!safePath(name)) throw new ContainerError(`unsafe path: ${name}`)
+    if (seen.has(name)) throw new ContainerError(`duplicate entry: ${name}`)
+    seen.add(name)
+    const nameBytes = utf8.encode(name)
+    const store = name === 'mimetype' || data.length === 0
+    const body = store ? data : await deflate(data)
+    const head = new Uint8Array(30)
+    const h = new DataView(head.buffer)
+    h.setUint32(0, 0x04034b50, true)
+    h.setUint16(4, 20, true) // version needed
+    h.setUint16(6, 0x0800, true) // names are UTF-8
+    h.setUint16(8, store ? 0 : 8, true)
+    h.setUint16(10, 0, true) // time
+    h.setUint16(12, 0x0021, true) // date: 1980-01-01
+    h.setUint32(14, crc32(data), true)
+    h.setUint32(18, body.length, true)
+    h.setUint32(22, data.length, true)
+    h.setUint16(26, nameBytes.length, true)
+    h.setUint16(28, 0, true)
+    chunks.push(head, nameBytes, body)
+    const dir = new Uint8Array(46)
+    const d = new DataView(dir.buffer)
+    d.setUint32(0, 0x02014b50, true)
+    d.setUint16(4, 20, true)
+    dir.set(head.subarray(4, 30), 6) // version needed … extra length
+    d.setUint32(42, offset, true)
+    central.push(dir, nameBytes)
+    offset += 30 + nameBytes.length + body.length
+  }
+  const dirSize = central.reduce((n, b) => n + b.length, 0)
+  const end = new Uint8Array(22)
+  const e = new DataView(end.buffer)
+  e.setUint32(0, 0x06054b50, true)
+  e.setUint16(8, entries.length, true)
+  e.setUint16(10, entries.length, true)
+  e.setUint32(12, dirSize, true)
+  e.setUint32(16, offset, true)
+  const out = new Uint8Array(offset + dirSize + 22)
+  let at = 0
+  for (const part of [...chunks, ...central, end]) {
+    out.set(part, at)
+    at += part.length
+  }
+  return out
+}

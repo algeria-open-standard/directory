@@ -115,6 +115,16 @@ export interface DirectoryKey {
   validUntil: string | null
   revokedAt: string | null
   revocationReason: 'compromised' | 'ceased' | 'error' | null
+  /** How many seals the directory witnessed for this key, and when the last one. */
+  witnessed: number
+  lastWitnessedAt: string | null
+}
+/** A seal the directory witnessed for a key, as its holder is shown it. */
+export interface Witnessed {
+  fingerprint: string
+  witnessedAt: string
+  log: { seq: number; hash: string }
+  receipt: string
 }
 export interface PublicKeyLine {
   kid: string
@@ -208,6 +218,7 @@ export const api = {
   closeKey: (id: number, code: string) => request<DirectoryKey>('POST', `/keys/${id}/close`, { code }),
   revokeKey: (id: number, reason: string, code: string, since?: string) => request<DirectoryKey>('POST', `/keys/${id}/revoke`, { reason, code, ...(since ? { since } : {}) }),
   dropKey: (id: number) => request<void>('DELETE', `/keys/${id}`),
+  keyWitnesses: (id: number) => request<{ total: number; receipts: Witnessed[] }>('GET', `/keys/${id}/witnesses`),
 
   adminMe: () => request<{ admin: Admin }>('GET', '/admin/me'),
   adminSignIn: (email: string, password: string, code?: string) => request<{ admin: Admin }>('POST', '/admin/login', { email, password, ...(code ? { code } : {}) }),

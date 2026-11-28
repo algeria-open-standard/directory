@@ -1,7 +1,8 @@
 // The whole life of an organisation on the site, driven through its pages in a real browser:
 // sign-up, confirmation by the link of the e-mail, supporting document, request, validation by an
 // administrator, second factor, deposit of a key made by the reference tool, proof, publication,
-// then a file sealed with that key is verified on the page and its origin is known by the directory.
+// then a file sealed with that key is verified on the page and its origin is known by the directory,
+// the seal is witnessed by the directory, the page says its date is proven, and the holder sees the receipt.
 //
 // It runs against a development server (it reads the confirmation link in data/server.log and the
 // administrator's password in data/dev-admin.txt) and leaves a test organisation in its database.
@@ -14,6 +15,8 @@ const { execFileSync } = require('child_process')
 const { chromium } = require(process.env.PW)
 
 const WEB = process.env.WEB ?? 'http://127.0.0.1:8190'
+// the address the directory knows itself by (its PUBLIC_URL): a request to witness a seal names it
+const DIRECTORY = process.env.DIRECTORY ?? WEB
 const DATA = path.join(__dirname, '..', 'data')
 // the reference tool of the standard: its repository is expected beside this one
 const CLI = process.env.AOS_CLI ?? path.join(__dirname, '..', '..', 'algeria-open-standard', 'impl', 'js', 'src', 'cli.mjs')
@@ -199,6 +202,24 @@ function totp(secret) {
   const known = await visitor.getByText('Known', { exact: true }).count()
   ok(origin === 1 && known >= 1, 'a file sealed with the published key: valid, origin known through the directory')
   await shot(visitor, '16-verify-known')
+
+  // ---- the directory witnesses the seal: its date is proven, and the holder sees the receipt ----
+  ok((await visitor.getByText('Date declared by the issuer, not witnessed').count()) === 1, 'before the seal is witnessed, the page says its date is only declared')
+  const witnessed = path.join(work, 'amine-benali-witnessed.hr')
+  const said = execFileSync('node', [CLI, 'witness', file, '--key', path.join(work, 'key.json'), '--directory', DIRECTORY, '--out', witnessed]).toString()
+  ok(/witnessed on \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ, entry \d+ of the log/.test(said), 'the reference tool had the seal witnessed by the directory: ' + said.trim())
+  await visitor.getByRole('button', { name: 'Verify another file' }).click()
+  await visitor.setInputFiles('input[type=file]', witnessed)
+  await visitor.getByText(/Date witnessed by the directory on/).waitFor({ timeout: 20000 })
+  const stillKnown = (await visitor.getByText('This file is sealed').count()) === 1 && (await visitor.getByText('Key recorded in the directory').count()) === 1
+  ok(stillKnown && (await visitor.getByText(/Entry \d+ of its public log/).count()) === 1, 'the witnessed file: sealed, origin known, its date proven by the directory')
+  await shot(visitor, '16b-verify-witnessed')
+  await page.goto(WEB + '/account/keys', { waitUntil: 'networkidle' })
+  await page.getByText('Seals witnessed: 1').waitFor({ timeout: 15000 })
+  await page.getByRole('button', { name: 'Show them' }).click()
+  await page.getByText(/^entry \d+$/).waitFor({ timeout: 15000 })
+  ok((await page.locator('code', { hasText: 'sha-256:' }).count()) === 1, 'the holder sees the seal witnessed for its key, in its account')
+  await shot(page, '16c-keys-witnessed')
 
   // the same file with one byte of a part changed inside the archive is refused
   const tampered = path.join(work, 'other-key.hr')

@@ -5,6 +5,7 @@
    is the geometry of the zellige), IBM Plex Sans Arabic for text. Plex Mono
    for what a machine reads: key identifiers, commands, digests. */
 @import '@fontsource-variable/fraunces/opsz.css';
+@import '@fontsource-variable/fraunces/opsz-italic.css';
 @import '@fontsource-variable/reem-kufi/index.css';
 @import '@fontsource/ibm-plex-sans/latin-400.css';
 @import '@fontsource/ibm-plex-sans/latin-500.css';
@@ -103,6 +104,10 @@
   }
   p {
     text-wrap: pretty;
+  }
+  /* Arabic has no italic: an emphasis keeps its upright letters, and its colour says it */
+  :lang(ar) em {
+    font-style: normal;
   }
   ::selection {
     background: var(--color-forest);
@@ -366,6 +371,81 @@
   }
   .answered {
     opacity: 1;
+  }
+}
+
+/* ---- print: a verified file on paper. The header, the footer and what acts are left out; a payslip is
+   not cut in two; colours that carry a state are kept. A printed page proves nothing: it says so itself. */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm 12mm;
+  }
+  /* every size of the page hangs on this one: the whole result is set smaller, in proportion */
+  html {
+    font-size: 11px;
+    background: #fff;
+  }
+  body {
+    background: #fff;
+    min-height: 0;
+  }
+  body > #root header.sticky,
+  body > #root footer,
+  .print\:hidden,
+  [aria-hidden='true'].absolute {
+    display: none !important;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    animation: none !important;
+    transition: none !important;
+  }
+  .wrap {
+    width: 100%;
+    max-width: none;
+    padding-block: 0 0.75rem;
+  }
+  .card {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+  .payslip,
+  .withheld,
+  .worth {
+    break-inside: avoid;
+  }
+  .pay-segment {
+    gap: 0.8rem;
+  }
+  .pay-segment > div:first-child,
+  .payslips > div:first-child {
+    break-after: avoid;
+  }
+  /* a payslip on paper: the same lines, set closer */
+  .payslip > header {
+    padding-block: 0.45rem;
+  }
+  .payslip > div {
+    padding-block: 0.5rem 0.7rem;
+  }
+  .payslip td,
+  .payslip th[scope='row'] {
+    padding-block: 0.2rem;
+  }
+  .payslip table + table,
+  .payslip dl {
+    margin-top: 0.6rem;
+  }
+  .payslip dl > div {
+    padding-block: 0.25rem;
+  }
+  .payslip dl + p {
+    margin-top: 0.5rem;
+  }
+  h1 {
+    font-size: 2rem !important;
   }
 }
 

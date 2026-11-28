@@ -11,6 +11,6 @@ export const signerRelease: SignerRelease | null = {
   "version": "0.1.0",
   "file": "aos-signer-0.1.0-windows-amd64.exe",
   "path": "/downloads/aos-signer-0.1.0-windows-amd64.exe",
-  "size": 13906944,
-  "sha256": "2a0b611e2672569198b59821f32482498c6822fef8775c5ce3c06e848da3c214"
+  "size": 14110208,
+  "sha256": "16d585eb7ed9137dc1163a4d471dbc71bf6c3830dac25fae253aa4b3c59932a3"
 }
