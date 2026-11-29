@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "check:examples": "node scripts/check-examples.mjs",
     "signer:release": "node scripts/signer-release.mjs",
-    "sync:standard": "node scripts/sync-standard.mjs"
+    "sync:standard": "node scripts/sync-standard.mjs",
+    "check:wording": "node scripts/check-wording.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.2.0",

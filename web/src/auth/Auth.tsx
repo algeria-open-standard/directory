@@ -1,9 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, Check, CircleCheck, CircleX, LoaderCircle, MailCheck } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, CircleX, LoaderCircle } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 
-import { Rosette } from '@/design/motifs'
 import { Notice, Button, Field, cx, ButtonLink, Input } from '@/design/ui'
 import type { Key } from '@/i18n/en'
 import { api, ApiError, type Identifier } from '@/lib/api'
@@ -25,56 +24,32 @@ export function useErrorText() {
   }
 }
 
-/** The frame of every account screen: the form in the middle, the way back to the site above it. */
+/**
+ * The frame of every screen that stands before an account: signing in, registering,
+ * a password to choose. The mark and the way back to the site above, one column
+ * below: a title, at most one sentence, the form.
+ */
 export function AuthFrame({ title, lead, children, wide }: { title: string; lead?: string; children: ReactNode; wide?: boolean }) {
+  const { t } = useI18n()
   return (
-    <div className="grid min-h-svh lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
-      <aside className="relative hidden overflow-hidden bg-forest-deep text-paper lg:block">
-        <Rosette className="pointer-events-none absolute -start-44 top-1/2 -translate-y-1/2 text-brass-light opacity-35" size={760} />
-        <div className="relative flex h-full flex-col justify-between p-12">
-          <Brand light />
-          <SidePanel />
-        </div>
-      </aside>
-      <div className="flex min-h-svh flex-col">
-        <header className="flex items-center justify-between gap-4 px-6 py-5 sm:px-10">
-          <span className="lg:hidden">
-            <Brand />
-          </span>
-          <Link to="/" viewTransition className="link hidden items-center gap-1.5 text-sm text-ink-2 lg:inline-flex">
+    <div className="flex min-h-svh flex-col">
+      <header className="wrap flex h-18 items-center justify-between gap-4">
+        <Brand />
+        <div className="flex items-center gap-5">
+          <Link to="/" viewTransition className="link hidden items-center gap-1.5 text-sm text-ink-2 sm:inline-flex">
             <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden="true" />
-            <BackText />
+            {t('auth.back')}
           </Link>
           <LanguageSwitch />
-        </header>
-        <main className="flex flex-1 items-center justify-center px-6 pb-16 sm:px-10">
-          <div className={cx('w-full', wide ? 'max-w-xl' : 'max-w-md')}>
-            <h1 className="text-4xl">{title}</h1>
-            {lead && <p className="mt-3 text-ink-2">{lead}</p>}
-            <div className="mt-8">{children}</div>
-          </div>
-        </main>
-      </div>
-    </div>
-  )
-}
-function BackText() {
-  const { t } = useI18n()
-  return <>{t('auth.back')}</>
-}
-function SidePanel() {
-  const { t } = useI18n()
-  return (
-    <div>
-      <p className="font-display text-4xl leading-tight">{t('auth.panel')}</p>
-      <ul className="mt-8 grid gap-3 text-paper/80">
-        {(['auth.panel.1', 'auth.panel.2', 'auth.panel.3'] as Key[]).map((k) => (
-          <li key={k} className="flex gap-3">
-            <Check className="mt-1 size-5 shrink-0 text-brass-light" aria-hidden="true" />
-            {t(k)}
-          </li>
-        ))}
-      </ul>
+        </div>
+      </header>
+      <main className="wrap flex-1 pt-10 pb-20 lg:pt-20">
+        <div className={cx('mx-auto w-full', wide ? 'max-w-xl' : 'max-w-md')}>
+          <h1 className="text-title">{title}</h1>
+          {lead && <p className="mt-3 text-ink-2">{lead}</p>}
+          <div className="mt-8">{children}</div>
+        </div>
+      </main>
     </div>
   )
 }
@@ -139,7 +114,7 @@ export function SignIn() {
             {(f) => <Input {...f} ref={codeRef} name="code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} dir="ltr" className="mono tracking-[0.3em]" />}
           </Field>
         )}
-        <Button type="submit" size="large" busy={busy}>
+        <Button type="submit" busy={busy}>
           {t(needCode ? 'signin.confirm' : 'signin.submit')}
         </Button>
         {needCode ? (
@@ -238,9 +213,7 @@ export function SignUp() {
   if (sent) {
     return (
       <AuthFrame title={t('signup.sent')} lead={t('signup.sent.text', { email: person.email.trim() })}>
-        <Notice tone="ok" icon={MailCheck}>
-          {t('signup.sent.next')}
-        </Notice>
+        <p className="text-ink-2">{t('signup.sent.next')}</p>
         <ButtonLink to="/sign-in" variant="outline" className="mt-6">
           {t('nav.signin')}
         </ButtonLink>
@@ -249,14 +222,11 @@ export function SignUp() {
   }
   return (
     <AuthFrame title={t('signup.title')} lead={t('signup.lead')} wide>
-      <ol className="mb-8 flex items-center gap-3" aria-label={t('signup.steps')}>
+      <ol className="mb-8 grid grid-cols-3 gap-3" aria-label={t('signup.steps')}>
         {steps.map((label, i) => (
-          <li key={label} className="flex flex-1 items-center gap-3" aria-current={i === step ? 'step' : undefined}>
-            <span className={cx('grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold transition-colors', i < step ? 'bg-forest text-paper' : i === step ? 'bg-ink text-paper' : 'bg-paper-3 text-ink-3')}>
-              {i < step ? <Check className="size-4" aria-hidden="true" /> : i + 1}
-            </span>
-            <span className={cx('hidden text-sm sm:block', i === step ? 'font-semibold' : 'text-ink-3')}>{t(label)}</span>
-            {i < steps.length - 1 && <span className={cx('h-px flex-1', i < step ? 'bg-forest' : 'bg-paper-3')} aria-hidden="true" />}
+          <li key={label} aria-current={i === step ? 'step' : undefined} className={cx('flex items-center gap-1.5 border-t-2 pt-2.5 text-sm transition-colors', i < step ? 'border-forest text-forest' : i === step ? 'border-ink font-semibold text-ink' : 'border-paper-3 text-ink-3')}>
+            {i < step && <Check className="size-4 shrink-0" aria-hidden="true" />}
+            <span className="truncate">{t(label)}</span>
           </li>
         ))}
       </ol>
@@ -280,7 +250,7 @@ export function SignUp() {
               </Field>
             </div>
             <datalist id="legal-forms">
-              {['SARL', 'EURL', 'SPA', 'SNC', 'Entreprise individuelle', 'Coopérative', 'Association'].map((x) => (
+              {['SARL', 'EURL', 'SPA', 'SNC', 'SCS'].map((x) => (
                 <option key={x} value={x} />
               ))}
             </datalist>
@@ -323,7 +293,7 @@ export function SignUp() {
             <p className="text-sm text-ink-3">{t('signup.terms')}</p>
           </div>
         )}
-        <div className="mt-2 flex items-center justify-between gap-3">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           {step > 0 ? (
             <Button variant="quiet" onClick={() => (setErrors({}), setStep(step - 1))}>
               <ArrowLeft className="rtl:-scale-x-100" aria-hidden="true" />
@@ -337,7 +307,7 @@ export function SignUp() {
               </Link>
             </span>
           )}
-          <Button type="submit" size="large" busy={busy}>
+          <Button type="submit" busy={busy}>
             {t(step < 2 ? 'action.continue' : 'signup.submit')}
             {step < 2 && <ArrowRight className="rtl:-scale-x-100" aria-hidden="true" />}
           </Button>
@@ -424,11 +394,8 @@ export function Password() {
   }
   if (done) {
     return (
-      <AuthFrame title={t(token ? 'reset.done' : 'forgot.sent')}>
-        <Notice tone="ok" icon={token ? CircleCheck : MailCheck}>
-          {t(token ? 'reset.done.text' : 'forgot.sent.text')}
-        </Notice>
-        <ButtonLink to="/sign-in" className="mt-6">
+      <AuthFrame title={t(token ? 'reset.done' : 'forgot.sent')} lead={t(token ? 'reset.done.text' : 'forgot.sent.text')}>
+        <ButtonLink to="/sign-in" variant={token ? 'solid' : 'outline'}>
           {t('nav.signin')}
         </ButtonLink>
       </AuthFrame>
@@ -452,7 +419,7 @@ export function Password() {
         ) : (
           <Field label={t('field.email')}>{(f) => <Input {...f} autoFocus type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} dir="ltr" />}</Field>
         )}
-        <Button type="submit" size="large" busy={busy}>
+        <Button type="submit" busy={busy}>
           {t(token ? 'reset.submit' : 'forgot.submit')}
         </Button>
         <Link to="/sign-in" className="link justify-self-start text-sm text-ink-2" viewTransition>

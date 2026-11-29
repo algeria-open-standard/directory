@@ -2,7 +2,7 @@ import { ArrowUpRight, Menu, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 
-import { Rosette, Rule, Seal } from '@/design/motifs'
+import { Seal } from '@/design/motifs'
 import { ButtonLink, cx } from '@/design/ui'
 import { useI18n } from '@/lib/i18n'
 import { useMe } from '@/lib/session'
@@ -21,7 +21,7 @@ export function Brand({ light, compact }: { light?: boolean; compact?: boolean }
   return (
     <Link to="/" viewTransition className="group flex items-center gap-3" aria-label={t('brand.home')}>
       <Seal size={38} tone={light ? 'light' : 'forest'} drawn className="shrink-0 transition-transform duration-700 ease-(--ease-settle) group-hover:rotate-45" />
-      <span className={cx('font-display text-[1.12rem] leading-none font-semibold whitespace-nowrap', compact && 'max-sm:hidden', lang === 'ar' ? '' : 'tracking-[-0.01em]', light ? 'text-paper' : 'text-ink')}>{lang === 'ar' ? 'المعيار الجزائري المفتوح' : 'Algeria Open Standard'}</span>
+      <span className={cx('font-display text-lead leading-none font-semibold whitespace-nowrap', compact && 'max-sm:hidden', lang === 'ar' ? '' : 'tracking-[-0.01em]', light ? 'text-paper' : 'text-ink')}>{lang === 'ar' ? 'المعيار الجزائري المفتوح' : 'Algeria Open Standard'}</span>
     </Link>
   )
 }
@@ -62,7 +62,7 @@ function Header() {
   // a link of the menu: a line is drawn under it when the hand comes near, and stays under the page that is open
   const link = ({ isActive }: { isActive: boolean }) =>
     cx(
-      'relative px-1 py-2 text-[0.95rem] font-medium transition-colors after:absolute after:inset-x-1 after:bottom-0.5 after:h-px after:origin-left after:bg-current after:transition-transform after:duration-300 rtl:after:origin-right',
+      'relative px-1 py-2 text-base font-medium transition-colors after:absolute after:inset-x-1 after:bottom-0.5 after:h-px after:origin-left after:bg-current after:transition-transform after:duration-300 rtl:after:origin-right',
       isActive ? 'text-forest after:scale-x-100' : 'text-ink-2 after:scale-x-0 hover:text-ink hover:after:scale-x-100',
     )
   const links = (
@@ -128,70 +128,33 @@ function Header() {
   )
 }
 
+/** One band: what the project is, where its code is, under which licences, and the language. */
 function Footer() {
   const { t } = useI18n()
-  const link = 'text-paper/75 transition-colors hover:text-paper'
+  const link = 'inline-flex items-center gap-1 text-paper/80 transition-colors hover:text-paper'
+  const repos: [string, string, boolean?][] = [
+    [t('footer.code.standard'), REPOS.standard],
+    [t('footer.code.directory'), REPOS.directory],
+    ['AOS Signer', REPOS.signer, true],
+  ]
   return (
-    <footer className="relative mt-24 overflow-hidden bg-night text-paper">
-      <Rosette className="pointer-events-none absolute -end-40 -bottom-56 text-brass opacity-40" size={620} />
-      <div className="wrap relative grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
-        <div>
+    <footer className="mt-16 bg-night text-paper print:hidden">
+      <div className="wrap flex flex-wrap items-center justify-between gap-x-10 gap-y-6 py-8">
+        <div className="min-w-0">
           <Brand light />
-          <p className="mt-5 max-w-sm text-paper/70">{t('footer.about')}</p>
+          <p className="mt-3 text-sm text-paper/70">{t('footer.about')}</p>
         </div>
-        <nav aria-label={t('footer.site')} className="grid content-start justify-items-start gap-2.5">
-          <p className="mb-1 font-semibold">{t('footer.site')}</p>
-          <Link to="/directory" className={link}>
-            {t('nav.directory')}
-          </Link>
-          <Link to="/verify" className={link}>
-            {t('nav.verify')}
-          </Link>
-          <Link to="/share" className={link}>
-            {t('nav.share')}
-          </Link>
-          <Link to="/signer" className={link}>
-            {t('nav.signer')}
-          </Link>
-          <Link to="/sign-up" className={link}>
-            {t('nav.signup')}
-          </Link>
-          <Link to="/sign-in" className={link}>
-            {t('nav.signin')}
-          </Link>
+        <nav aria-label="GitHub" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+          {repos.map(([label, href, latin]) => (
+            <a key={href} href={href} target="_blank" rel="noreferrer" className={link} lang={latin ? 'en' : undefined}>
+              {label}
+              <ArrowUpRight className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
+            </a>
+          ))}
         </nav>
-        <nav aria-label={t('footer.standard')} className="grid content-start justify-items-start gap-2.5">
-          <p className="mb-1 font-semibold">{t('footer.standard')}</p>
-          <a href={`${REPO}/blob/main/formats/hr/README.md`} target="_blank" rel="noreferrer" className={link}>
-            {t('footer.hr')}
-          </a>
-          <a href={`${REPO}/blob/main/process/README.md`} target="_blank" rel="noreferrer" className={link}>
-            {t('footer.method')}
-          </a>
-          <a href={`${REPO}/blob/main/SECURITY.md`} target="_blank" rel="noreferrer" className={link}>
-            {t('footer.security')}
-          </a>
-        </nav>
-        <nav aria-label={t('footer.code')} className="grid content-start justify-items-start gap-2.5">
-          <p className="mb-1 font-semibold">{t('footer.code')}</p>
-          <a href={REPOS.standard} target="_blank" rel="noreferrer" className={link}>
-            {t('footer.code.standard')}
-          </a>
-          <a href={REPOS.directory} target="_blank" rel="noreferrer" className={link}>
-            {t('footer.code.directory')}
-          </a>
-          <a href={REPOS.signer} target="_blank" rel="noreferrer" className={link} lang="en">
-            AOS Signer
-          </a>
-        </nav>
+        <LanguageSwitch light />
       </div>
-      <div className="wrap relative">
-        <Rule light />
-        <div className="flex flex-wrap items-center justify-between gap-3 py-6 text-sm text-paper/55">
-          <p>{t('footer.status')}</p>
-          <p>{t('footer.licence')}</p>
-        </div>
-      </div>
+      <p className="wrap border-t border-paper/10 py-4 text-sm text-paper/55">{t('footer.licence')}</p>
     </footer>
   )
 }

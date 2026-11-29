@@ -1,8 +1,7 @@
-import { CircleCheck, CircleX, FileOutput, FileUp, LoaderCircle, RotateCcw, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { CircleCheck, CircleX, FileOutput, FileUp, LoaderCircle, RotateCcw, TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
-import { Weave } from '@/design/motifs'
 import { Button, Notice, Status, cx } from '@/design/ui'
 import type { Key } from '@/i18n/en'
 import { describeHr, withhold, type Drop, type HrContent, type HrPart, type HrSegment } from '@/lib/aos/hr'
@@ -170,8 +169,8 @@ export default function Share() {
 
   const head = (
     <>
-      <h1 className="text-[clamp(2.2rem,5vw,3.6rem)]">{t('share.title')}</h1>
-      <p className="mt-4 max-w-2xl text-lg text-ink-2">{t('share.lead')}</p>
+      <h1 className="text-title">{t('share.title')}</h1>
+      <p className="mt-4 max-w-2xl text-lead text-ink-2">{t('share.lead')}</p>
     </>
   )
   const another = (
@@ -183,7 +182,7 @@ export default function Share() {
   const named = (opened: Opened) => (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="min-w-0 truncate">
-        <code className="text-[0.95rem] font-medium">{opened.name}</code>
+        <code className="text-base font-medium">{opened.name}</code>
         <Status tone={TONE[stateOf(opened.report)]} className="ms-3">
           {t(`verify.state.${stateOf(opened.report)}` as Key)}
         </Status>
@@ -194,7 +193,6 @@ export default function Share() {
 
   return (
     <div className="relative isolate">
-      <Weave className="absolute inset-x-0 top-0 -z-10 h-[34rem] rtl:-scale-x-100" opacity={0.45} fade="linear-gradient(to bottom, black, transparent)" />
       <div className="wrap max-w-4xl pt-10 pb-8 lg:pt-16">
         {head}
         {!file && (
@@ -208,19 +206,16 @@ export default function Share() {
             className={cx('mt-10 grid place-items-center rounded-(--radius-card) border-2 border-dashed bg-white/80 px-6 py-16 text-center transition-colors', over ? 'border-forest bg-forest-pale/50' : 'border-ink/20')}
           >
             {busy ? <LoaderCircle className="size-10 animate-spin text-forest" aria-hidden="true" /> : <FileUp className="size-10 text-forest" aria-hidden="true" />}
-            <p className="mt-4 font-display text-2xl">{busy ? t('share.reading', { name: reading }) : t('share.drop')}</p>
+            <p className="mt-4 font-display text-heading">{busy ? t('share.reading', { name: reading }) : t('share.drop')}</p>
             <p className="mt-1 text-ink-3">{t('verify.drop.hint')}</p>
             <input ref={input} id="file" type="file" accept=".hr,application/zip" className="sr-only" onChange={(e) => void read(e.target.files?.[0])} />
             <Button className="mt-6" disabled={busy} onClick={() => input.current?.click()}>
               <FileOutput aria-hidden="true" />
               {t('verify.choose')}
             </Button>
-            <p className="mt-6 flex items-center gap-2 text-sm text-ink-3">
-              <ShieldCheck className="size-4 text-forest" aria-hidden="true" />
-              {t('share.nokey')}
-            </p>
           </div>
         )}
+        {!file && <p className="mt-5 text-sm text-ink-2">{t('share.nokey')}</p>}
         {problem && (
           <Notice tone="alert" icon={TriangleAlert} className="mt-6" title={t(problem)}>
             {t(`${problem}.fix` as Key)}
@@ -247,7 +242,7 @@ export default function Share() {
           {named(copy)}
           <div className="rise mt-5 grid gap-5 rounded-(--radius-card) border border-forest/30 bg-white p-6 shadow-(--shadow-card)">
             <div>
-              <Status tone="ok" icon={CircleCheck} className="!text-lg">
+              <Status tone="ok" icon={CircleCheck} className="!text-lead">
                 {t('share.done')}
               </Status>
               <p className="mt-2 text-ink-2">{t('share.done.text', { verdict: t(`verify.state.${stateOf(copy.report)}` as Key) })}</p>
@@ -350,7 +345,7 @@ function SegmentChoice({ segment: s, kept, toggle, lang, monthName, partName }: 
   return (
     <section className="border-t-2 border-ink pt-4" data-segment={s.sequence}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-6">
-        <h2 className="text-xl">
+        <h2 className="text-lead">
           <bdi>{s.employer}</bdi>
         </h2>
         <p className="text-sm text-ink-3">
@@ -399,7 +394,7 @@ function Summary({ segments, kept, total, dropped, unsalted, busy, prepare }: { 
   const nothing = total - dropped === 0
   return (
     <div className="grid gap-5 lg:sticky lg:top-24">
-      <dl className="divide-y divide-paper-3 border-y border-paper-3 text-[0.95rem]">
+      <dl className="divide-y divide-paper-3 border-y border-paper-3 text-base">
         <div className="flex items-baseline justify-between gap-4 py-2.5">
           <dt className="text-ink-3">{t('share.count.kept')}</dt>
           <dd className="font-medium" data-count="kept">

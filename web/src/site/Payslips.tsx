@@ -67,10 +67,10 @@ function LineLabel({ line }: { line: PayLine }) {
       <span className="block font-medium">
         <bdi>{line.label || known || line.code}</bdi>
       </span>
-      {known && known !== line.label && <span className="block text-xs text-ink-3">{known}</span>}
+      {known && known !== line.label && <span className="block text-sm text-ink-3">{known}</span>}
       {/* on a narrow page the base, the rate and the quantity come under the label */}
       {detail.length > 0 && (
-        <span className="mt-0.5 block text-xs text-ink-3 sm:hidden print:hidden">
+        <span className="mt-0.5 block text-sm text-ink-3 sm:hidden print:hidden">
           <bdi>{detail.join('  ')}</bdi>
         </span>
       )}
@@ -85,7 +85,7 @@ function Sheet({ slip, employer }: { slip: Payslip; employer: string }) {
   const main = slip.lines.filter((l) => MAIN.includes(l.kind))
   const others = (['employer-charge', 'information'] as const).map((kind) => [kind, slip.lines.filter((l) => l.kind === kind)] as const).filter(([, lines]) => lines.length > 0)
   const unknown = slip.lines.filter((l) => !MAIN.includes(l.kind) && l.kind !== 'employer-charge' && l.kind !== 'information')
-  const th = 'pb-2 text-xs font-medium text-ink-3'
+  const th = 'pb-2 text-sm font-medium text-ink-3'
   const num = 'py-2.5 ps-4 text-end align-top whitespace-nowrap'
   const wide = 'hidden sm:table-cell print:table-cell'
   const facts = [slip.paidOn && `${t('pay.paidOn')} ${dates.day(slip.paidOn)}`, slip.daysWorked !== undefined && `${t('pay.days')} ${slip.daysWorked}`, slip.hoursWorked !== undefined && `${t('pay.hours')} ${slip.hoursWorked}`].filter(Boolean)
@@ -93,7 +93,7 @@ function Sheet({ slip, employer }: { slip: Payslip; employer: string }) {
     <article className="payslip card overflow-hidden p-0" data-month={slip.month}>
       <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-paper-3 bg-paper-2/70 px-5 py-3.5">
         <div className="min-w-0">
-          <h3 className="text-xl">{monthName(slip.month)}</h3>
+          <h3 className="text-lead">{monthName(slip.month)}</h3>
           <p className="truncate text-sm text-ink-3">
             <bdi>{employer}</bdi>
           </p>
@@ -104,7 +104,7 @@ function Sheet({ slip, employer }: { slip: Payslip; employer: string }) {
         </div>
       </header>
       <div className="px-5 pt-4 pb-5">
-        <table className="w-full border-collapse text-[0.92rem]">
+        <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="border-b border-ink">
               <th scope="col" className={cx(th, 'text-start')}>
@@ -148,7 +148,7 @@ function Sheet({ slip, employer }: { slip: Payslip; employer: string }) {
         </table>
 
         {others.map(([kind, lines]) => (
-          <table key={kind} className="mt-5 w-full border-collapse text-[0.92rem]">
+          <table key={kind} className="mt-5 w-full border-collapse text-sm">
             <thead>
               <tr className="border-b border-paper-3">
                 <th scope="col" className={cx(th, 'text-start')}>
@@ -174,7 +174,7 @@ function Sheet({ slip, employer }: { slip: Payslip; employer: string }) {
           </table>
         ))}
 
-        <dl className="mt-5 grid gap-x-10 border-t border-ink pt-3 text-[0.92rem] sm:grid-cols-2 print:grid-cols-2">
+        <dl className="mt-5 grid gap-x-10 border-t border-ink pt-3 text-sm sm:grid-cols-2 print:grid-cols-2">
           {TOTALS.filter(([name]) => slip.totals[name]).map(([name, label]) => (
             <div key={name} className="flex items-baseline justify-between gap-4 border-b border-paper-3 py-2">
               <dt className="text-ink-2">{t(label)}</dt>
@@ -186,9 +186,9 @@ function Sheet({ slip, employer }: { slip: Payslip; employer: string }) {
         </dl>
         {slip.totals.net && (
           <p className="mt-4 flex items-baseline justify-between gap-4">
-            <span className="font-display text-lg font-semibold">{t('pay.total.net')}</span>
+            <span className="font-display text-lead font-semibold">{t('pay.total.net')}</span>
             <span className="text-end">
-              <Fig value={slip.totals.net} className="text-xl font-medium" />
+              <Fig value={slip.totals.net} className="text-lead font-medium" />
               <span className="ms-2 text-sm text-ink-3">{slip.currency}</span>
             </span>
           </p>
@@ -238,25 +238,25 @@ function SegmentPay({ segment, report }: { segment: HrSegment; report: Report })
   return (
     <section className="pay-segment grid gap-5" data-segment={segment.sequence}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t-2 border-ink pt-4">
-        <h3 className="text-xl">
+        <h3 className="text-lead">
           <bdi>{segment.employer}</bdi>
         </h3>
         <p className="text-sm text-ink-3">{t('verify.segment', { n: segment.sequence })}</p>
       </div>
       <Worth segment={report.segments.find((s) => s.sequence === segment.sequence)} report={report} />
       {months.length > 0 ? (
-        <p className="text-[0.95rem] text-ink-2">
+        <p className="text-base text-ink-2">
           {t('pay.months')} <span className="font-medium text-ink">{months.map(monthName).join(t('pay.and'))}</span>
         </p>
       ) : (
-        <p className="text-[0.95rem] text-ink-2">{t('pay.none')}</p>
+        <p className="text-base text-ink-2">{t('pay.none')}</p>
       )}
       {segment.payslips.map((slip, i) => (
         <Sheet key={`${slip.part}-${slip.month}-${i}`} slip={slip} employer={segment.employer} />
       ))}
       {withheld.length > 0 && (
         <div className="withheld">
-          <p className="flex items-center gap-2 text-[0.95rem] font-medium">
+          <p className="flex items-center gap-2 text-base font-medium">
             <EyeOff className="size-4 text-ink-3" aria-hidden="true" />
             {t('pay.withheld', { count: withheld.length })}
           </p>
@@ -283,7 +283,7 @@ export function Payslips({ hr, report }: { hr: HrContent; report: Report }) {
   return (
     <section className="payslips mt-12 grid gap-9 print:mt-6 print:gap-5" aria-labelledby="payslips-title">
       <div>
-        <h2 id="payslips-title" className="text-3xl">
+        <h2 id="payslips-title" className="text-heading">
           {t('pay.title')}
         </h2>
         <p className="mt-2 max-w-2xl text-ink-2 print:hidden">{t('pay.lead')}</p>

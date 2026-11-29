@@ -45,7 +45,8 @@ there: one binary then runs the whole site.
 cd server && go test ./...          # needs the scratch database aos_directory_test
 cd web && pnpm exec tsc -b && pnpm exec oxlint src && pnpm build
 cd web && pnpm check:examples   # the browser reader against the vectors of the standard (formats/*/examples/vectors.json)
-cd web && pnpm sync:standard    # refreshes the copies of the standard's vocabularies the reader checks codes against
+cd web && pnpm sync:standard    # refreshes what the site takes from the standard: vocabularies, formats, versions, the reference tool's output
+cd web && pnpm check:wording    # the texts of the site against its wording rules (see "The site")
 PW=<path of playwright-core> node e2e/journey.cjs shots
 ```
 
@@ -83,25 +84,42 @@ through the directory.
   AOS Signer lists in its `CHECKSUMS` file, or the build stops. The
   executable is kept out of git. The pictures in `web/public/signer` are the
   application itself.
+- **What the pages state of the standard is generated**, not typed: the
+  formats and their versions, the versions of the core and of the seals, and
+  what the reference tool prints for one example come from the registries and
+  the tool of the standard (`pnpm sync:standard` writes
+  `web/src/generated/standard.ts`; `pnpm check:examples` fails while it is
+  stale).
+- **The wording has two rules**, held by `pnpm check:wording`. The site says
+  what the project is, an independent open-source project, and what its tools
+  do: its texts do not speak of public bodies or of the law, and claim no
+  standing of that kind. And a text has 25 words at most, on a public page and in an account alike.
 - **Two languages**, English and Arabic, with the page direction that goes with
   each. Every text is in `web/src/i18n`; the e-mails of the server are in the
   same two languages.
 - **The identity** is drawn, not pictured, and comes from one figure: the
-  khatam (the eight-pointed star of zellige) is the seal of the standard, the
-  weave behind the pages and the star at the middle of a rule between two
-  parts. The colours are the lime white of Algiers, the green and the red of
+  khatam (the eight-pointed star of zellige) is the seal of the standard and
+  the weave behind the opening of the first page. The colours are the lime white of Algiers, the green and the red of
   the flag (the red kept for the seal, as wax is) and the brass of a door.
-  See `web/src/design`.
-- **Motion** happens once, when a part is first seen: a block rises, a line is
-  drawn, a seal is set (`web/src/design/motion.tsx`). Whoever asks the system
-  for less motion gets the finished page at once.
+  See `web/src/design`. Type is set in six sizes and no other, and corners in
+  two radii, one for what is pressed or typed in and one for what holds
+  content (both in `web/src/styles.css`).
+- **The pages of an account and of the administration** are tools, built from
+  the same few pieces (`web/src/design/work.tsx`): a title, the state, one
+  action; parts set off by a rule; lists as ruled tables; one window for every
+  decision (`Dialog` in `web/src/design/ui.tsx`), which takes the whole screen
+  on a phone. They carry no motif.
+- **Motion** is kept to the opening of the first page, where a file is sealed
+  segment after segment, and to what answers an action. Whoever asks the
+  system for less motion gets the finished page at once.
 
 ## Licence
 
 Apache-2.0, see [LICENSE](LICENSE).
 
-## Before opening it to the public
+## Legal context
 
-The standing of a key directory under loi n° 26-02 of 17 February 2026 on trust
-services is to be settled with a jurist and the authority first
-(`spec/trust.md`, section 1 of the standard).
+The texts that bear on a key directory and on witnessing seals, and the
+questions they leave open, are in section 1 of `spec/trust.md` of the
+standard. Whoever operates a directory is responsible for the legal assessment
+in their own situation.

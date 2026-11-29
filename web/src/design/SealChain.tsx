@@ -49,8 +49,8 @@ export function SealChain() {
     <figure className="relative mx-auto w-full max-w-md" aria-label={t('home.figure')}>
       <div className="card relative overflow-hidden p-0">
         <div className="flex items-center justify-between gap-3 border-b border-paper-3 bg-paper-2/70 px-5 py-3">
-          <span className="mono text-[0.8rem] font-medium text-ink-2">amine-benali.hr</span>
-          <span className={`inline-flex items-center gap-1.5 text-xs font-medium text-forest transition-opacity duration-500 ${beat === VERIFIED ? 'opacity-100' : 'opacity-0'}`}>
+          <span className="mono text-sm font-medium text-ink-2">amine-benali.hr</span>
+          <span className={`inline-flex items-center gap-1.5 text-sm font-medium text-forest transition-opacity duration-500 ${beat === VERIFIED ? 'opacity-100' : 'opacity-0'}`}>
             <Check className="size-3.5" aria-hidden="true" />
             {t('home.figure.verified')}
           </span>
@@ -64,7 +64,7 @@ export function SealChain() {
             return (
               <li key={s.name} className={`relative flex items-center gap-4 py-4 transition-opacity duration-500 ${beat >= i ? 'opacity-100' : 'opacity-30'}`}>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs text-ink-3">
+                  <p className="text-sm text-ink-3">
                     {t('home.figure.segment')} {i + 1}
                   </p>
                   <p className="truncate font-semibold" dir="ltr">
@@ -74,7 +74,7 @@ export function SealChain() {
                     {s.years}
                   </p>
                   {s.digest && (
-                    <p className={`mono mt-1.5 inline-block rounded-md bg-paper-2 px-1.5 py-0.5 text-[0.7rem] text-ink-2 transition-opacity duration-500 ${linked ? 'opacity-100' : 'opacity-0'}`}>sha-256:{s.digest}</p>
+                    <p className={`mono mt-1.5 inline-block rounded-md bg-paper-2 px-1.5 py-0.5 text-sm text-ink-2 transition-opacity duration-500 ${linked ? 'opacity-100' : 'opacity-0'}`}>sha-256:{s.digest}</p>
                   )}
                 </div>
                 <span className="relative grid size-14 shrink-0 place-items-center sm:size-16">
@@ -87,7 +87,7 @@ export function SealChain() {
           })}
         </ol>
       </div>
-      <figcaption className="mt-4 text-center text-sm text-ink-3">{t('home.figure.caption')}</figcaption>
+      <figcaption className="mt-4 text-sm text-ink-3">{t('home.figure.caption')}</figcaption>
     </figure>
   )
 }

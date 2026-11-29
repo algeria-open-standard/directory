@@ -22,7 +22,7 @@ import { pathToFileURL } from 'node:url'
 
 import { createServer } from 'vite'
 
-import { VOCABULARIES } from './sync-standard.mjs'
+import { STANDARD_DATA, VOCABULARIES, standardData, standardSource } from './sync-standard.mjs'
 
 const web = path.resolve(import.meta.dirname, '..')
 const standard = process.env.AOS_STANDARD ?? path.resolve(web, '..', '..', 'algeria-open-standard')
@@ -80,6 +80,11 @@ try {
     const theirs = json(path.join(standard, original)).codes.map((c) => c.code)
     say(same(mine, theirs), `src/lib/aos/vocab/${copy} holds the codes of ${original}`, same(mine, theirs) ? [] : ['run: pnpm sync:standard'])
   }
+
+  // ---- what the pages state of the standard (formats, versions, the output of the reference tool) is what it says today
+  const stated = readFileSync(STANDARD_DATA, 'utf8').replaceAll('\r', '')
+  const today = standardSource(standardData(standard))
+  say(stated === today, 'src/generated/standard.ts is what the registries and the reference tool of the standard say today', stated === today ? [] : ['run: pnpm sync:standard'])
 
   // ---- .hr: every vector, in full
   const vectors = json(path.join(examples, 'vectors.json'))

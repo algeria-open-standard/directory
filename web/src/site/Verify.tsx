@@ -2,7 +2,7 @@ import { CalendarCheck, CalendarClock, CircleCheck, CircleDashed, CircleHelp, Ci
 import { useRef, useState, type DragEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
-import { khatamPath, Weave } from '@/design/motifs'
+import { khatamPath } from '@/design/motifs'
 import { Notice, Button, cx, Status, type Tone } from '@/design/ui'
 import type { Key } from '@/i18n/en'
 import { describeHr, type HrContent } from '@/lib/aos/hr'
@@ -42,7 +42,7 @@ const STATE: Record<State, { band: string; edge: string; icon: typeof CircleChec
   invalid: { band: 'bg-wax text-white', edge: 'border-wax/40', icon: CircleX },
 }
 
-function Verdict({ icon: Icon, title, answer }: { icon: typeof ShieldCheck; title: string; answer: Answer }) {
+function Verdict({ icon: Icon, title, question, answer }: { icon: typeof ShieldCheck; title: string; question: string; answer: Answer }) {
   const { t } = useI18n()
   const [tone, mark, label] = answer
   return (
@@ -51,9 +51,10 @@ function Verdict({ icon: Icon, title, answer }: { icon: typeof ShieldCheck; titl
         <Icon className="size-4" aria-hidden="true" />
         {title}
       </p>
-      <Status tone={tone} icon={mark} className="mt-2 !text-xl [&_svg]:!size-5.5">
+      <Status tone={tone} icon={mark} className="mt-2 !text-lead [&_svg]:!size-5.5">
         {t(label)}
       </Status>
+      <p className="mt-2 text-sm text-ink-3 print:hidden">{question}</p>
     </div>
   )
 }
@@ -105,7 +106,7 @@ function Segment({ segment, last, brief }: { segment: SegmentReport; last: boole
               {t('verify.segment', { n: segment.sequence })}
               {segment.createdAt && <bdi className="ms-2 inline-block">{dates.day(segment.createdAt)}</bdi>}
             </p>
-            <h3 className="mt-0.5 truncate text-xl" dir="auto">
+            <h3 className="mt-0.5 truncate text-lead" dir="auto">
               {segment.issuer?.name ?? t('verify.unreadable')}
             </h3>
           </div>
@@ -127,7 +128,7 @@ function Segment({ segment, last, brief }: { segment: SegmentReport; last: boole
               <Status tone={sealed ? 'ok' : unsealed ? 'neutral' : 'alert'} icon={sealed ? CircleCheck : unsealed ? CircleMinus : CircleX}>
                 {t(sealed ? 'verify.seal.valid' : unsealed ? 'verify.seal.none' : 'verify.seal.invalid')}
               </Status>
-              {seal?.keyId && <code className="mt-1 block truncate text-xs text-ink-3">{seal.keyId}</code>}
+              {seal?.keyId && <code className="mt-1 block truncate text-sm text-ink-3">{seal.keyId}</code>}
               {unsealed && (
                 <p className="mt-1 text-sm text-ink-2">
                   {t('verify.seal.none.text')}
@@ -156,15 +157,15 @@ function Segment({ segment, last, brief }: { segment: SegmentReport; last: boole
                   {origin.note && <p className="mt-1 text-sm text-ink-3">{t(`verify.origin.note.${origin.note}` as Key, { date: dates.day(origin.note === 'revoked-since' ? origin.entry?.revokedAt : origin.entry?.validUntil) })}</p>}
                 </>
               ) : origin?.status === 'unknown-key' || !origin ? (
-                <Status tone="pending" icon={CircleHelp}>
+                <Status tone="pending" icon={CircleHelp} className="!items-start !whitespace-normal [&_svg]:mt-0.5">
                   {t('verify.origin.unknown')}
                 </Status>
               ) : origin.status === 'directory-unreachable' ? (
-                <Status tone="pending" icon={TriangleAlert}>
+                <Status tone="pending" icon={TriangleAlert} className="!items-start !whitespace-normal [&_svg]:mt-0.5">
                   {t('verify.origin.unreachable')}
                 </Status>
               ) : (
-                <Status tone="alert" icon={CircleX} className="!items-start [&_svg]:mt-0.5">
+                <Status tone="alert" icon={CircleX} className="!items-start !whitespace-normal [&_svg]:mt-0.5">
                   {t((origin.status === 'revoked' && time?.status === 'proven' ? 'verify.origin.revoked.after' : `verify.origin.${origin.status}`) as Key, { name: origin.entry?.holder.name ?? '', date: dates.day(origin.entry?.revokedAt) })}
                 </Status>
               )}
@@ -176,13 +177,13 @@ function Segment({ segment, last, brief }: { segment: SegmentReport; last: boole
               <dd className="mt-0.5">
                 {time.status === 'proven' ? (
                   <>
-                    <Status tone="ok" icon={CalendarCheck}>
+                    <Status tone="ok" icon={CalendarCheck} className="!items-start !whitespace-normal [&_svg]:mt-0.5">
                       {t('verify.time.proven', { date: dates.moment(time.at) })}
                     </Status>
                     {time.log && <p className="mt-1 text-sm text-ink-3">{t('verify.time.log', { seq: time.log.seq })}</p>}
                   </>
                 ) : (
-                  <Status tone="neutral" icon={CalendarClock}>
+                  <Status tone="neutral" icon={CalendarClock} className="!items-start !whitespace-normal [&_svg]:mt-0.5">
                     {t('verify.time.declared')}
                   </Status>
                 )}
@@ -198,10 +199,10 @@ function Segment({ segment, last, brief }: { segment: SegmentReport; last: boole
           {/* on paper, when the payslips follow, the count above is enough: what was withheld is listed under them */}
           <ul className={cx('mt-2 grid grid-cols-[minmax(0,1fr)] gap-1.5 print:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] print:gap-x-10', brief && 'print:hidden')}>
             {segment.parts.map((p) => (
-              <li key={p.path} className="flex items-center justify-between gap-4 text-[0.95rem]">
+              <li key={p.path} className="flex items-center justify-between gap-4 text-base">
                 <span className="min-w-0">
                   <span className="block truncate">{partType(p.type)}</span>
-                  <code className="block truncate text-xs text-ink-3">{p.path}</code>
+                  <code className="block truncate text-sm text-ink-3">{p.path}</code>
                 </span>
                 <Status tone={p.state === 'intact' ? 'ok' : p.state === 'withheld' ? 'neutral' : 'alert'} icon={p.state === 'intact' ? CircleCheck : p.state === 'withheld' ? EyeOff : CircleX} className="shrink-0">
                   {t(`part.state.${p.state}` as Key)}
@@ -282,10 +283,9 @@ export default function Verify() {
 
   return (
     <div className="relative isolate">
-      <Weave className="absolute inset-x-0 top-0 -z-10 h-[34rem] rtl:-scale-x-100" opacity={0.45} fade="linear-gradient(to bottom, black, transparent)" />
       <div className="wrap max-w-4xl pt-10 pb-8 lg:pt-16">
-        <h1 className="text-[clamp(2.2rem,5vw,3.6rem)]">{t('verify.title')}</h1>
-        <p className={cx('mt-4 max-w-2xl text-lg text-ink-2', report && 'print:hidden')}>{t('verify.lead')}</p>
+        <h1 className="text-title">{t('verify.title')}</h1>
+        <p className={cx('mt-4 max-w-2xl text-lead text-ink-2', report && 'print:hidden')}>{t('verify.lead')}</p>
 
         {!report && (
           <div
@@ -298,26 +298,26 @@ export default function Verify() {
             className={cx('mt-10 grid place-items-center rounded-(--radius-card) border-2 border-dashed bg-white/80 px-6 py-16 text-center transition-colors', over ? 'border-forest bg-forest-pale/50' : 'border-ink/20')}
           >
             {busy ? <LoaderCircle className="size-10 animate-spin text-forest" aria-hidden="true" /> : <FileUp className="size-10 text-forest" aria-hidden="true" />}
-            <p className="mt-4 font-display text-2xl">{busy ? t('verify.reading', { name: file?.name ?? '' }) : t('verify.drop')}</p>
+            <p className="mt-4 font-display text-heading">{busy ? t('verify.reading', { name: file?.name ?? '' }) : t('verify.drop')}</p>
             <p className="mt-1 text-ink-3">{t('verify.drop.hint')}</p>
             <input ref={input} id="file" type="file" accept=".hr,.firm,.books,.invoice,application/zip" className="sr-only" onChange={(e) => void read(e.target.files?.[0])} />
             <Button className="mt-6" disabled={busy} onClick={() => input.current?.click()}>
               <FileCheck2 aria-hidden="true" />
               {t('verify.choose')}
             </Button>
-            <p className="mt-6 flex items-center gap-2 text-sm text-ink-3">
-              <ShieldCheck className="size-4 text-forest" aria-hidden="true" />
-              {t('verify.private')}
-            </p>
           </div>
         )}
-        {!report && !busy && (
-          <p className="mt-5 text-sm text-ink-3">
-            {t('share.fromVerify.text')}{' '}
-            <Link to="/share" viewTransition className="link font-medium text-forest">
-              {t('share.fromVerify')}
-            </Link>
-          </p>
+        {!report && (
+          <ul className="mt-5 grid gap-1.5 text-sm text-ink-2">
+            <li>{t('verify.private')}</li>
+            <li>{t('verify.scope')}</li>
+            <li>
+              {t('tools.share.text')}{' '}
+              <Link to="/share" viewTransition className="link font-medium text-forest">
+                {t('share.fromVerify')}
+              </Link>
+            </li>
+          </ul>
         )}
         {problem && (
           <Notice tone="alert" icon={TriangleAlert} className="mt-6" title={t(problem)}>
@@ -330,7 +330,7 @@ export default function Verify() {
         <div className="wrap max-w-4xl pb-10" aria-live="polite">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="min-w-0 truncate">
-              <code className="text-[0.95rem] font-medium">{file?.name}</code>
+              <code className="text-base font-medium">{file?.name}</code>
               {report.format && !notAos && <span className="ms-3 text-sm text-ink-3">{formatName(report.format)}</span>}
             </p>
             <div className="flex flex-wrap gap-2 print:hidden">
@@ -350,7 +350,7 @@ export default function Verify() {
           {notAos ? (
             <Notice tone="alert" icon={CircleX} className="mt-5" title={t('verify.notAos')}>
               {t('verify.notAos.fix')}
-              {report.findings[0]?.about && <code className="mt-2 block text-xs opacity-80">{report.findings[0].about}</code>}
+              {report.findings[0]?.about && <code className="mt-2 block text-sm opacity-80">{report.findings[0].about}</code>}
             </Notice>
           ) : (
             <>
@@ -358,14 +358,14 @@ export default function Verify() {
                 <div className={cx('flex items-start gap-3 px-6 py-4', STATE[state].band)}>
                   <StateIcon className="mt-0.5 size-6 shrink-0" aria-hidden="true" />
                   <div>
-                    <p className="text-lg font-semibold">{t(`verify.state.${state}` as Key)}</p>
-                    <p className="text-[0.95rem] opacity-90">{t(`verify.state.${state}.text` as Key)}</p>
+                    <p className="text-lead font-semibold">{t(`verify.state.${state}` as Key)}</p>
+                    <p className="text-base opacity-90">{t(`verify.state.${state}.text` as Key)}</p>
                   </div>
                 </div>
                 <div className="grid gap-px bg-paper-3 sm:grid-cols-3">
-                  <Verdict icon={ShieldCheck} title={t('answer.integrity')} answer={INTEGRITY[report.integrity]} />
-                  <Verdict icon={Link2} title={t('answer.chain')} answer={CHAIN[report.chain]} />
-                  <Verdict icon={Fingerprint} title={t('answer.origin')} answer={ORIGIN[report.origin]} />
+                  <Verdict icon={ShieldCheck} title={t('answer.integrity')} question={t('answer.integrity.text')} answer={INTEGRITY[report.integrity]} />
+                  <Verdict icon={Link2} title={t('answer.chain')} question={t('answer.chain.text')} answer={CHAIN[report.chain]} />
+                  <Verdict icon={Fingerprint} title={t('answer.origin')} question={t('answer.origin.text')} answer={ORIGIN[report.origin]} />
                 </div>
               </div>
 
@@ -399,13 +399,20 @@ export default function Verify() {
                 </Notice>
               )}
 
-              <h2 className="mt-12 text-3xl print:mt-6">{t('verify.segments')}</h2>
+              <h2 className="mt-12 text-heading print:mt-6">{t('verify.segments')}</h2>
               <ol className="mt-6">
                 {report.segments.map((s, i) => (
                   <Segment key={s.sequence} segment={s} last={i === report.segments.length - 1} brief={hr !== null} />
                 ))}
               </ol>
-              <p className="mt-8 text-sm text-ink-3">{t('verify.limit')}</p>
+              <div className="mt-8 text-sm text-ink-3">
+                <p className="font-medium text-ink-2">{t('verify.limit.title')}</p>
+                <ul className="mt-1.5 grid gap-1">
+                  <li>{t('verify.limit.1')}</li>
+                  <li>{t('verify.limit.2')}</li>
+                  <li>{t('verify.limit.3')}</li>
+                </ul>
+              </div>
 
               {/* what the file says of salary, under its verdict and never without it */}
               {hr && <Payslips hr={hr} report={report} />}
@@ -414,7 +421,7 @@ export default function Verify() {
               {hr && report.valid && bytes && (
                 <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t-2 border-ink pt-5 print:hidden">
                   <div className="min-w-0">
-                    <h2 className="text-xl">{t('share.fromVerify')}</h2>
+                    <h2 className="text-lead">{t('share.fromVerify')}</h2>
                     <p className="mt-1 text-ink-2">{t('share.fromVerify.text')}</p>
                   </div>
                   <Button onClick={() => void navigate('/share', { state: { name: file?.name ?? 'file.hr', bytes }, viewTransition: true })}>

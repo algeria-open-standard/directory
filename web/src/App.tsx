@@ -16,9 +16,9 @@ import SpaceLayout, { OrganisationPage, Overview } from './space/Space'
 function Lost() {
   const { t } = useI18n()
   return (
-    <div className="wrap grid place-items-center py-32 text-center">
+    <div className="wrap max-w-4xl py-24">
       <p className="mono text-sm text-ink-3">404</p>
-      <h1 className="mt-3 text-5xl">{t('lost.title')}</h1>
+      <h1 className="mt-3 text-title">{t('lost.title')}</h1>
       <p className="mt-4 text-ink-2">{t('lost.text')}</p>
       <ButtonLink to="/" className="mt-8">
         {t('brand.home')}

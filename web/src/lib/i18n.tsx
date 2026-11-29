@@ -67,8 +67,11 @@ export function useDates() {
     const locale = lang === 'ar' ? 'ar-DZ' : 'en-GB'
     const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
     const moment = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    // the day as a table writes it: the same letters as `moment`, without the hour
+    const date = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
     return {
       day: (iso: string | null | undefined) => (iso ? day.format(new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso)) : ''),
+      date: (iso: string | null | undefined) => (iso ? date.format(new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso)) : ''),
       moment: (iso: string | null | undefined) => (iso ? moment.format(new Date(iso)) : ''),
     }
   }, [lang])
