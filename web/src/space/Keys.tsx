@@ -316,7 +316,8 @@ function EndKeyDialog({ target, onClose }: { target: { key: DirectoryKey; how: '
         </>
       }
     >
-      {revoke && <p className="text-ink-2">{t('key.revoke.when')}</p>}
+      {/* which of the two a key calls for: a key nobody else holds is replaced, a key someone else may hold is revoked */}
+      <p className="text-ink-2">{t(revoke ? 'key.revoke.when' : 'key.close.when')}</p>
       {error && (
         <Notice tone="alert" icon={CircleX}>
           {error}

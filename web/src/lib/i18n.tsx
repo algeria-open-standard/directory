@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 
 import { ar } from '@/i18n/ar'
 import { en, type Key } from '@/i18n/en'
@@ -9,6 +10,40 @@ import { en, type Key } from '@/i18n/en'
 export type Lang = 'en' | 'ar'
 const tables: Record<Lang, Record<Key, string>> = { en, ar }
 const STORE = 'aos.lang'
+
+/*
+ * Changing the language turns the whole page: its texts, its direction, its
+ * faces. Done at once, it jumps, and the letters of the other language arrive
+ * in a stand-in face before their own. So it is done in three moments: a line
+ * runs along the top of the page while the faces of the other language are
+ * fetched, the page then fades from one language into the other, and the
+ * line leaves. Whoever asked the system for less motion gets the change at once.
+ */
+
+/** The faces a language is set in: asked for before the page turns, so that no letter is shown in a stand-in. */
+const FACES: Record<Lang, [font: string, sample: string][]> = {
+  en: [
+    ['560 1em "Fraunces Variable"', 'a'],
+    ['italic 560 1em "Fraunces Variable"', 'a'],
+    ['400 1em "IBM Plex Sans"', 'a'],
+    ['500 1em "IBM Plex Sans"', 'a'],
+    ['600 1em "IBM Plex Sans"', 'a'],
+  ],
+  ar: [
+    ['600 1em "Reem Kufi Variable"', 'ع'],
+    ['400 1em "IBM Plex Sans Arabic"', 'ع'],
+    ['500 1em "IBM Plex Sans Arabic"', 'ع'],
+    ['600 1em "IBM Plex Sans Arabic"', 'ع'],
+  ],
+}
+/** How long the line is given to be seen, and how long the faces are waited for at most, in milliseconds. */
+const SEEN = 260
+const PATIENCE = 1500
+const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms))
+const faces = (lang: Lang) => Promise.race([Promise.all(FACES[lang].map(([font, sample]) => document.fonts.load(font, sample))), pause(PATIENCE)]).catch(() => undefined)
+const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+type Turn = 'idle' | 'on' | 'done'
 
 interface I18n {
   lang: Lang
@@ -29,13 +64,44 @@ function first(): Lang {
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(first)
+  const [turn, setTurn] = useState<Turn>('idle')
+  // what the page is in, or is turning to: a second press meanwhile is not a second turn
+  const heading = useRef(lang)
   useEffect(() => {
     document.documentElement.lang = lang
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'
   }, [lang])
   const setLang = useCallback((next: Lang) => {
+    if (heading.current === next) return
+    heading.current = next
     localStorage.setItem(STORE, next)
-    setLangState(next)
+    // the page takes its language and its direction in the same breath as its texts
+    const swap = () => {
+      if (heading.current !== next) return
+      document.documentElement.lang = next
+      document.documentElement.dir = next === 'ar' ? 'rtl' : 'ltr'
+      flushSync(() => setLangState(next))
+    }
+    if (still()) {
+      swap()
+      return
+    }
+    const leave = () => {
+      setTurn('done')
+      window.setTimeout(() => setTurn((now) => (now === 'done' ? 'idle' : now)), 450)
+    }
+    setTurn('on')
+    void Promise.all([faces(next), pause(SEEN)]).then(() => {
+      if (typeof document.startViewTransition !== 'function') {
+        swap()
+        leave()
+        return
+      }
+      const fade = document.startViewTransition(swap)
+      // a second press cuts the fade short: that is no fault
+      fade.ready.catch(() => undefined)
+      fade.finished.then(leave, leave)
+    })
   }, [])
   const value = useMemo<I18n>(
     () => ({
@@ -51,7 +117,13 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     }),
     [lang, setLang],
   )
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+  return (
+    <Ctx.Provider value={value}>
+      {children}
+      {/* the line of a turning page: it runs while the other language is made ready, and leaves once the page has turned */}
+      <div className="turning" data-turn={turn} aria-hidden="true" />
+    </Ctx.Provider>
+  )
 }
 
 export function useI18n(): I18n {

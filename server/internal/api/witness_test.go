@@ -251,7 +251,7 @@ func TestWitnessRefusals(t *testing.T) {
 		"a header member twice":     ka.jws(`{"alg":"EdDSA","typ":"aos-witness-request+jws","kid":"x","kid":"`+kid+`"}`, good),
 		"kid not a string":          ka.jws(`{"alg":"EdDSA","typ":"aos-witness-request+jws","kid":7}`, good),
 		"a payload that is no JSON": ka.jws(ka.witnessHeader(), fp),
-		"a payload member more":     ka.jws(ka.witnessHeader(), `{"fingerprint":"`+fp+`","directory":"`+testDirectory+`","file":"amine.hr"}`),
+		"a payload member more":     ka.jws(ka.witnessHeader(), `{"fingerprint":"`+fp+`","directory":"`+testDirectory+`","file":"nadir.hr"}`),
 		"a payload member twice":    ka.jws(ka.witnessHeader(), `{"fingerprint":"`+fingerprintOf("another")+`","fingerprint":"`+fp+`","directory":"`+testDirectory+`"}`),
 		"no directory":              ka.jws(ka.witnessHeader(), `{"fingerprint":"`+fp+`"}`),
 		"a fingerprint in capitals": ka.jws(ka.witnessHeader(), `{"fingerprint":"`+strings.ToUpper(fp)+`","directory":"`+testDirectory+`"}`),

@@ -1,0 +1,19 @@
+{
+  "name": "Algeria Open Standard",
+  "short_name": "AOS",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "theme_color": "#0b5a34",
+  "background_color": "#fbf9f4",
+  "display": "browser"
+}

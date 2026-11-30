@@ -83,7 +83,7 @@ try {
 
   // ---- what the pages state of the standard (formats, versions, the output of the reference tool) is what it says today
   const stated = readFileSync(STANDARD_DATA, 'utf8').replaceAll('\r', '')
-  const today = standardSource(standardData(standard))
+  const today = standardSource(await standardData(standard))
   say(stated === today, 'src/generated/standard.ts is what the registries and the reference tool of the standard say today', stated === today ? [] : ['run: pnpm sync:standard'])
 
   // ---- .hr: every vector, in full
@@ -134,14 +134,14 @@ try {
   // ---- a copy to share (the format .hr, section 10): what the page withholds, held to the example of the standard
   const hr = await server.ssrLoadModule('/src/lib/aos/hr.ts')
   const zip = await server.ssrLoadModule('/src/lib/aos/zip.ts')
-  const whole = new Uint8Array(readFileSync(path.join(examples, 'amine-benali-2032-by-month.hr')))
+  const whole = new Uint8Array(readFileSync(path.join(examples, 'nadir-oukaci-2032-by-month.hr')))
   const content = await hr.describeHr(whole)
   const months = content.segments[0].parts.flatMap((p) => p.months ?? [])
   say(same(months, ['2032-01', '2032-02', '2032-03', '2032-04', '2032-05', '2032-06']) && content.segments[0].inPost && content.segments[0].employer === 'SARL Atlas Conseil', `what the whole file holds: ${months.join(', ')}, in post`)
   const dropped = [...hr.keepMonths(content, ['2032-04', '2032-05', '2032-06']), { sequence: 1, path: 'parts/leave.json' }]
   const copied = await hr.withhold(whole, dropped)
   const mineEntries = [...(await zip.readZip(copied))]
-  const theirEntries = [...(await zip.readZip(new Uint8Array(readFileSync(path.join(examples, 'amine-benali-2032-by-month-last-three.hr')))))]
+  const theirEntries = [...(await zip.readZip(new Uint8Array(readFileSync(path.join(examples, 'nadir-oukaci-2032-by-month-last-three.hr')))))]
   const equal = mineEntries.length === theirEntries.length && mineEntries.every(([name, data], i) => name === theirEntries[i][0] && Buffer.from(data).equals(Buffer.from(theirEntries[i][1])))
   say(equal, `the copy of the last three months is the example of the standard, entry for entry (${mineEntries.length} entries)`)
   // what the page writes, the reference reads: its strict reader, then its verdict
@@ -154,7 +154,7 @@ try {
   let refused = 0
   for (const p of ['segment.json', 'seals.json']) await hr.withhold(whole, [{ sequence: 1, path: p }]).catch(() => refused++)
   say(refused === 2, 'a header and its seals cannot be withheld')
-  const byYear = await hr.describeHr(new Uint8Array(readFileSync(path.join(examples, 'amine-benali-2026-parts-0.2.hr'))))
+  const byYear = await hr.describeHr(new Uint8Array(readFileSync(path.join(examples, 'nadir-oukaci-2026-parts-0.2.hr'))))
   let cut = null
   try {
     hr.keepMonths(byYear, [byYear.segments[0].parts.flatMap((p) => p.months ?? []).at(-1)])
@@ -166,15 +166,15 @@ try {
   // ---- beyond the vectors: readings the vectors do not hold yet
 
   // without anyone to ask, the reader still answers on sealing, integrity and chain, and knows no origin
-  const alone = await reader.verify(new Uint8Array(readFileSync(path.join(examples, 'amine-benali-2028.hr'))))
+  const alone = await reader.verify(new Uint8Array(readFileSync(path.join(examples, 'nadir-oukaci-2028.hr'))))
   const expectedAlone = [true, 'all', 'intact', 'complete', 'unknown']
   const gotAlone = [alone.valid, alone.sealed, alone.integrity, alone.chain, alone.origin]
-  say(same(gotAlone, expectedAlone), `amine-benali-2028.hr without a directory: ${JSON.stringify(gotAlone)}`)
+  say(same(gotAlone, expectedAlone), `nadir-oukaci-2028.hr without a directory: ${JSON.stringify(gotAlone)}`)
 
   // the person the page shows, read where each version of the identity part keeps it
-  const mixed = await reader.verify(new Uint8Array(readFileSync(path.join(examples, 'amine-benali-2028-parts-0.1-and-0.2.hr'))), lookup, trust.directories)
+  const mixed = await reader.verify(new Uint8Array(readFileSync(path.join(examples, 'nadir-oukaci-2028-parts-0.1-and-0.2.hr'))), lookup, trust.directories)
   const people = mixed.segments.map((s) => [s.person?.name, s.person?.birth])
-  const expectedPeople = [['Amine Benali', '1994-05-17'], ['Amine Benali', '1994-05-17']]
+  const expectedPeople = [['Nadir Oukaci', '1994-05-17'], ['Nadir Oukaci', '1994-05-17']]
   say(same(people, expectedPeople), `the person of each segment, parts 0.1 then 0.2: ${JSON.stringify(people)}`)
 
   // a part of a version this reader does not know: kept, read for what is recognised, and said
@@ -188,7 +188,7 @@ try {
       parts,
     })
   const unknownFile = written([
-    part('identity.json', { type: 'hr.identity', version: '0.9', person: { familyName: 'Benali', givenNames: 'Amine', birthDate: '1994-05-17' } }),
+    part('identity.json', { type: 'hr.identity', version: '0.9', person: { familyName: 'Oukaci', givenNames: 'Nadir', birthDate: '1994-05-17' } }),
     part('employment.json', { type: 'hr.employment', version: '0.2' }),
   ])
   const unknown = await reader.verify(new Uint8Array(unknownFile))
@@ -200,7 +200,7 @@ try {
   // reported; the kinds of documents are a closed list in the parts 0.1, which the vocabulary does not judge
   for (const version of ['0.2', '0.1']) {
     const codes = written([
-      part('identity.json', { type: 'hr.identity', version: '0.2', person: { familyName: 'Benali', givenNames: 'Amine', birthDate: '1994-05-17' } }),
+      part('identity.json', { type: 'hr.identity', version: '0.2', person: { familyName: 'Oukaci', givenNames: 'Nadir', birthDate: '1994-05-17' } }),
       part('employment.json', { type: 'hr.employment', version: '0.2' }),
       part('payroll/2027.json', { type: 'hr.payroll', version: '0.2', year: 2027, currency: 'DZD', payslips: [{ month: '2027-01', lines: [{ code: 'base-salary' }, { code: 'x-gamma-bonus' }, { code: 'night-shift-2031' }] }] }),
       part('documents.json', { type: 'hr.documents', version, documents: [{ kind: 'work-certificate', path: 'files/a.pdf' }, { kind: 'medal', path: 'files/b.pdf' }] }),
@@ -216,8 +216,8 @@ try {
   // a reader that believes no directory counts no receipt: the two witnessed files say so, their times are
   // declared, and the seal of the revoked key is then refused (formats/hr/README.md)
   for (const [name, expected] of [
-    ['amine-benali-2026-witnessed.hr', [true, 'known', ['warning witness-unknown 1'], ['declared']]],
-    ['amine-benali-2031-revoked-key-witnessed.hr', [false, 'refused', ['error origin-revoked 1', 'warning witness-unknown 1'], ['declared']]],
+    ['nadir-oukaci-2026-witnessed.hr', [true, 'known', ['warning witness-unknown 1'], ['declared']]],
+    ['nadir-oukaci-2031-revoked-key-witnessed.hr', [false, 'refused', ['error origin-revoked 1', 'warning witness-unknown 1'], ['declared']]],
   ]) {
     const bytes = readFileSync(path.join(examples, name))
     const mine = await reader.verify(new Uint8Array(bytes), lookup)

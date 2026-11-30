@@ -473,6 +473,54 @@
 @view-transition {
   navigation: auto;
 }
+/* and a language into the other, a little slower: the whole page turns, its direction with it */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.32s;
+  animation-timing-function: var(--ease-settle);
+}
+
+/* the line of a turning page (lib/i18n.tsx): it runs along the top while the other language is
+   made ready, reaches the end as the page turns, and fades */
+@keyframes turning {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.82);
+  }
+}
+.turning {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 60;
+  height: 2px;
+  background: var(--color-forest);
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+[dir='rtl'] .turning {
+  transform-origin: right;
+}
+.turning[data-turn='on'] {
+  opacity: 1;
+  animation: turning 1.2s var(--ease-settle) both;
+}
+.turning[data-turn='done'] {
+  opacity: 0;
+  transform: scaleX(1);
+  transition:
+    transform 0.2s var(--ease-settle),
+    opacity 0.25s 0.15s;
+}
+@media print {
+  .turning {
+    display: none;
+  }
+}
 
 /* Arabic titles need air above and below their letters, whatever size of the scale they take */
 :lang(ar) :is(.text-display, .text-title, .text-heading) {

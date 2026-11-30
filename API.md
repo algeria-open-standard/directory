@@ -330,6 +330,10 @@ enabled, a thirteenth document, a sixth key waiting for its proof.
 **Keys**
 
 - Several keys may be `active` at once. `close` is from `active` only; `revoke` is from `active` or `closed`.
+- Neither `close` nor `revoke` asks for a proof made with the key: the session and the two-factor code
+  suffice. An organisation that can no longer use a key (its passphrase forgotten) still ends it: `close`,
+  which leaves the seals already made believed. `revoke` is for a key someone else may hold: a seal whose
+  date no directory witnessed is then no longer believed.
 - A deposit that was never proved does not reserve its key: `key_exists` is answered only for a key
   already published, or already deposited by the same organisation.
 - `GET /api/keys` replaces the challenge of a deposited key when it has expired, so the challenge shown can always be signed.

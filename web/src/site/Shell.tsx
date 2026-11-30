@@ -2,8 +2,8 @@ import { ArrowUpRight, Menu, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 
-import { Seal } from '@/design/motifs'
-import { ButtonLink, cx } from '@/design/ui'
+import { Mark } from '@/design/motifs'
+import { ButtonLink, GitHubMark, cx } from '@/design/ui'
 import { useI18n } from '@/lib/i18n'
 import { useMe } from '@/lib/session'
 
@@ -14,13 +14,16 @@ export const REPOS = {
   signer: 'https://github.com/algeria-open-standard/signer',
 } as const
 export const REPO = REPOS.standard
+/** The project on GitHub: all of its repositories. */
+export const GITHUB = 'https://github.com/algeria-open-standard'
 
 /** The mark and the name, together: the way back to the first page. Where a bar is crowded on a phone, `compact` keeps the mark alone there. */
 export function Brand({ light, compact }: { light?: boolean; compact?: boolean }) {
   const { t, lang } = useI18n()
   return (
     <Link to="/" viewTransition className="group flex items-center gap-3" aria-label={t('brand.home')}>
-      <Seal size={38} tone={light ? 'light' : 'forest'} drawn className="shrink-0 transition-transform duration-700 ease-(--ease-settle) group-hover:rotate-45" />
+      {/* a quarter of a half turn brings each square onto the other: the mark turns into itself */}
+      <Mark size={38} tone={light ? 'light' : 'forest'} className="shrink-0 transition-transform duration-700 ease-(--ease-settle) group-hover:rotate-45" />
       <span className={cx('font-display text-lead leading-none font-semibold whitespace-nowrap', compact && 'max-sm:hidden', lang === 'ar' ? '' : 'tracking-[-0.01em]', light ? 'text-paper' : 'text-ink')}>{lang === 'ar' ? 'المعيار الجزائري المفتوح' : 'Algeria Open Standard'}</span>
     </Link>
   )
@@ -82,6 +85,12 @@ function Header() {
       </a>
     </>
   )
+  // the code of the project, one press away from every page
+  const github = (
+    <a href={GITHUB} target="_blank" rel="noreferrer" aria-label={t('nav.github')} title={t('nav.github')} className="grid size-9 place-items-center rounded-control text-ink-2 transition-colors hover:bg-ink/[0.06] hover:text-ink">
+      <GitHubMark className="size-5" />
+    </a>
+  )
   const account = me ? (
     <ButtonLink to="/account" size="small">
       {t('nav.space')}
@@ -104,6 +113,7 @@ function Header() {
           {links}
         </nav>
         <div className="hidden items-center gap-2 lg:flex">
+          {github}
           <LanguageSwitch />
           {account}
         </div>
@@ -118,7 +128,8 @@ function Header() {
           </nav>
           <div className="flex flex-wrap items-center gap-2">
             {account}
-            <span className="ms-auto">
+            <span className="ms-auto flex items-center gap-2">
+              {github}
               <LanguageSwitch />
             </span>
           </div>
@@ -128,33 +139,78 @@ function Header() {
   )
 }
 
-/** One band: what the project is, where its code is, under which licences, and the language. */
+/** The foot of every page: what the project is, then where things are, in three columns: the tools, the standard, the project and its code. */
 function Footer() {
   const { t } = useI18n()
-  const link = 'inline-flex items-center gap-1 text-paper/80 transition-colors hover:text-paper'
-  const repos: [string, string, boolean?][] = [
-    [t('footer.code.standard'), REPOS.standard],
-    [t('footer.code.directory'), REPOS.directory],
-    ['AOS Signer', REPOS.signer, true],
+  const link = 'inline-flex items-center gap-1 text-paper/75 transition-colors hover:text-paper'
+  const doc = (file: string) => `${REPO}/blob/main/${file}`
+  // a place of the site, or an address outside it, which says so with an arrow
+  const columns: { title: string; links: { text: string; to: string; latin?: boolean }[] }[] = [
+    {
+      title: t('footer.col.tools'),
+      links: [
+        { text: t('home.cta.verify'), to: '/verify' },
+        { text: t('nav.share'), to: '/share' },
+        { text: 'AOS Signer', to: '/signer', latin: true },
+        { text: t('tools.directory'), to: '/directory' },
+      ],
+    },
+    {
+      title: t('footer.col.standard'),
+      links: [
+        { text: t('footer.spec'), to: `${REPO}/tree/main/spec` },
+        { text: t('footer.formats'), to: `${REPO}/tree/main/formats` },
+        { text: t('footer.process'), to: doc('process/README.md') },
+        { text: t('footer.governance'), to: doc('GOVERNANCE.md') },
+      ],
+    },
+    {
+      title: t('footer.col.project'),
+      links: [
+        { text: t('footer.contribute'), to: doc('CONTRIBUTING.md') },
+        { text: t('footer.security'), to: doc('SECURITY.md') },
+        { text: t('footer.code.directory'), to: REPOS.directory },
+        { text: 'AOS Signer', to: REPOS.signer, latin: true },
+      ],
+    },
   ]
   return (
     <footer className="mt-16 bg-night text-paper print:hidden">
-      <div className="wrap flex flex-wrap items-center justify-between gap-x-10 gap-y-6 py-8">
-        <div className="min-w-0">
+      <div className="wrap grid gap-x-10 gap-y-10 py-14 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]">
+        <div className="sm:col-span-2 lg:col-span-1">
           <Brand light />
-          <p className="mt-3 text-sm text-paper/70">{t('footer.about')}</p>
+          <p className="mt-4 max-w-sm text-paper/70">{t('footer.about')}</p>
+          <a href={GITHUB} target="_blank" rel="noreferrer" className={cx(link, 'mt-5 gap-2 font-medium')}>
+            <GitHubMark className="size-5" />
+            {t('nav.github')}
+          </a>
         </div>
-        <nav aria-label="GitHub" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-          {repos.map(([label, href, latin]) => (
-            <a key={href} href={href} target="_blank" rel="noreferrer" className={link} lang={latin ? 'en' : undefined}>
-              {label}
-              <ArrowUpRight className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
-            </a>
-          ))}
-        </nav>
+        {columns.map((column) => (
+          <nav key={column.title} aria-label={column.title}>
+            <h2 className="font-sans text-sm font-semibold tracking-normal text-paper">{column.title}</h2>
+            <ul className="mt-4 grid gap-2.5">
+              {column.links.map((item) => (
+                <li key={item.to}>
+                  {/^https?:/.test(item.to) ? (
+                    <a href={item.to} target="_blank" rel="noreferrer" className={link} lang={item.latin ? 'en' : undefined}>
+                      {item.text}
+                      <ArrowUpRight className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <Link to={item.to} viewTransition className={link} lang={item.latin ? 'en' : undefined}>
+                      {item.text}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+      </div>
+      <div className="wrap flex flex-wrap items-center justify-between gap-x-10 gap-y-4 border-t border-paper/10 py-5">
+        <p className="text-sm text-paper/55">{t('footer.licence')}</p>
         <LanguageSwitch light />
       </div>
-      <p className="wrap border-t border-paper/10 py-4 text-sm text-paper/55">{t('footer.licence')}</p>
     </footer>
   )
 }

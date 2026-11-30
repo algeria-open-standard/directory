@@ -85,22 +85,37 @@ through the directory.
   executable is kept out of git. The pictures in `web/public/signer` are the
   application itself.
 - **What the pages state of the standard is generated**, not typed: the
-  formats and their versions, the versions of the core and of the seals, and
-  what the reference tool prints for one example come from the registries and
+  formats and their versions, the versions of the core and of the seals, how
+  many example files and findings the standard publishes, one
+  published example (an invoice) as its file holds it, and what the reference
+  tool prints for that same file come from the registries, the examples and
   the tool of the standard (`pnpm sync:standard` writes
   `web/src/generated/standard.ts`; `pnpm check:examples` fails while it is
-  stale).
+  stale). The first page opens on that invoice, drawn as a sheet with the
+  seal of its issuer (`web/src/design/SealedInvoice.tsx`), and shows further
+  down what the reference tool says of it.
 - **The wording has two rules**, held by `pnpm check:wording`. The site says
   what the project is, an independent open-source project, and what its tools
   do: its texts do not speak of public bodies or of the law, and claim no
   standing of that kind. And a text has 25 words at most, on a public page and in an account alike.
+  One part of the first page is the exception to the first rule, on purpose:
+  "Where the project stands" says that the project works beside the public
+  framework and takes no role in it (the keys `position.` of `web/src/i18n`).
+  One sentence of the vision also says, as a plain fact, that the formats are
+  adapted to Algerian law and regulations.
 - **Two languages**, English and Arabic, with the page direction that goes with
   each. Every text is in `web/src/i18n`; the e-mails of the server are in the
   same two languages.
 - **The identity** is drawn, not pictured, and comes from one figure: the
-  khatam (the eight-pointed star of zellige) is the seal of the standard and
-  the weave behind the opening of the first page. The colours are the lime white of Algiers, the green and the red of
-  the flag (the red kept for the seal, as wax is) and the brass of a door.
+  khatam (the eight-pointed star of zellige). It is the mark of the project,
+  drawn as the two squares it is made of, one solid (a document) and one a
+  line cut through it (the format that frames it); it is the seal a company
+  sets on a file; and it is the weave behind the opening of the first page.
+  The files of the mark and the rules of its use are in `brand/`. Beside it,
+  guilloché, the engraving of security printing, runs along the head of the
+  sheet the first page draws and around its seal. The colours are the lime
+  white of Algiers, the green and the red of the flag (the red kept for the
+  seal and for the point at the heart of the mark) and the brass of a door.
   See `web/src/design`. Type is set in six sizes and no other, and corners in
   two radii, one for what is pressed or typed in and one for what holds
   content (both in `web/src/styles.css`).
@@ -109,9 +124,13 @@ through the directory.
   action; parts set off by a rule; lists as ruled tables; one window for every
   decision (`Dialog` in `web/src/design/ui.tsx`), which takes the whole screen
   on a phone. They carry no motif.
-- **Motion** is kept to the opening of the first page, where a file is sealed
-  segment after segment, and to what answers an action. Whoever asks the
-  system for less motion gets the finished page at once.
+- **Motion** is kept to what answers an action. The pages stand still: the
+  sheet the first page opens on and the output of the reference tool are
+  plates, drawn and not animated. Changing the language is the one moment a
+  whole page moves: a line runs along its top while the faces of the other
+  language are fetched, then the page fades from one language into the other
+  (`web/src/lib/i18n.tsx`). Whoever asks the system for less motion gets the
+  change at once.
 
 ## Licence
 

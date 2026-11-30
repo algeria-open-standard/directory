@@ -3,15 +3,20 @@
 //   pnpm check:wording
 //
 // 1. The site says what the project is and what its tools do. It does not
-//    speak of public bodies, of the law, or of where the project stands with
-//    regard to them, and it claims no standing of that kind either. The word
-//    families below were taken out of the pages; this fails if one comes back
-//    in a text of src/i18n or in index.html.
+//    speak of public bodies or of the law, and it claims no standing of that
+//    kind. The word families below were taken out of the pages; this fails if
+//    one comes back in a text of src/i18n or in index.html.
 // 2. A text is short, on a public page and in an account alike: no more than MAX_WORDS words.
+//
+// One part of the first page is the exception to the first rule, on purpose:
+// "Where the project stands" says in so many words that the project works
+// beside the public framework and takes no role in it. Its keys start with
+// POSITION, and they alone may use the words; they keep to the second rule.
 //
 // A key listed in ALLOWED uses one of the words for a plain fact of the
 // product (the legal form of a company, its articles of association, who
-// may act for it).
+// may act for it, and that the formats follow the rules documents are
+// written under in Algeria).
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -46,7 +51,9 @@ const FAMILIES = {
   ],
   ar: [/هيئ(ة|ات) عمومي/, /سلط(ة|ات)/, /رسمي/, /قانون/, /مرسوم|مراسيم/, /وطني/, /حكوم/, /الدولة/, /سياد/, /وزار/, /خدمات الثقة/, /مختص/, /مؤسسات الدولة/, /26\D{0,3}02/],
 }
-const ALLOWED = new Set(['org.legalForm', 'doc.kind.statutes', 'person.role.hint'])
+const ALLOWED = new Set(['org.legalForm', 'doc.kind.statutes', 'person.role.hint', 'vision.3.text'])
+/** The keys of the one part that says where the project stands. */
+const POSITION = 'position.'
 
 
 const texts = (name) =>
@@ -59,7 +66,7 @@ const texts = (name) =>
 const wrong = []
 for (const lang of ['en', 'ar']) {
   for (const { key, text } of texts(`${lang}.ts`)) {
-    if (!ALLOWED.has(key)) for (const family of FAMILIES[lang]) if (family.test(text)) wrong.push(`${lang}.ts  ${key}: ${family} in "${text}"`)
+    if (!ALLOWED.has(key) && !key.startsWith(POSITION)) for (const family of FAMILIES[lang]) if (family.test(text)) wrong.push(`${lang}.ts  ${key}: ${family} in "${text}"`)
     const words = text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length
     if (words > MAX_WORDS) wrong.push(`${lang}.ts  ${key}: ${words} words, more than ${MAX_WORDS}`)
   }

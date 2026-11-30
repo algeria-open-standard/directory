@@ -5,11 +5,69 @@ import { useSeen } from './motion'
 /*
  * The motifs of the identity, all drawn from one figure: the khatam, the
  * eight-pointed star made of two squares, which tiles the walls of the
- * country from Tlemcen to Constantine. It is the mark of the standard (a
- * seal), the weave behind the pages (the zellige it comes from), the sign
- * before a line of a list and the heart of a rule between two parts.
- * Nothing here is a picture: it is geometry, computed.
+ * country from Tlemcen to Constantine. It is the mark of the standard (two
+ * squares: a document, and the format that frames it), the seal a company
+ * sets on a file, the weave behind the pages (the zellige it comes from) and
+ * the sign before the name of a part. Nothing here is a picture: it is
+ * geometry, computed.
  */
+
+// ---- the mark ------------------------------------------------------------------------------
+
+/** A square of half-side `half` around the centre of a 256 canvas, upright or turned by 45°, its corners rounded. */
+function squarePath(half: number, radius: number, turned = false): string {
+  const c = 128
+  const k = Math.SQRT1_2
+  const corners = [
+    [-half, -half],
+    [half, -half],
+    [half, half],
+    [-half, half],
+  ].map(([x, y]) => (turned ? [c + (x - y) * k, c + (x + y) * k] : [c + x, c + y]))
+  const side = 2 * half
+  const cut = Math.min(radius, half) / side
+  let d = ''
+  corners.forEach(([vx, vy], i) => {
+    const [px, py] = corners[(i + 3) % 4]
+    const [nx, ny] = corners[(i + 1) % 4]
+    const a = [vx + (px - vx) * cut, vy + (py - vy) * cut]
+    const b = [vx + (nx - vx) * cut, vy + (ny - vy) * cut]
+    d += `${i === 0 ? 'M' : 'L'}${a[0].toFixed(2)} ${a[1].toFixed(2)}Q${vx.toFixed(2)} ${vy.toFixed(2)} ${b[0].toFixed(2)} ${b[1].toFixed(2)}`
+  })
+  return `${d}Z`
+}
+
+/**
+ * The outline of the mark, to be filled with the even-odd rule: the upright
+ * square, solid, and the turned square as a band. Where the band crosses the
+ * solid square it is cut out of it; outside, it draws the four points. Small,
+ * the band is wider and the heart is left whole, so that nothing closes up.
+ */
+export function markPath(small = false): string {
+  const band = small ? 30 : 22
+  const heart = small ? '' : 'M115 128a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z'
+  return squarePath(79, 14) + squarePath(79, 14, true) + squarePath(79 - band, small ? 4 : 5, true) + heart
+}
+
+/**
+ * The mark of the standard: the khatam as two squares. One is solid, a
+ * document; the other is a line cut through it, the format that frames it;
+ * the red point at their heart is what the old seal leaves to the new mark.
+ * `forest` and `light` are its two looks in colour, on a light ground and on
+ * a dark one; `plain` takes the colour of the text and has no red.
+ */
+export function Mark({ size = 40, tone = 'forest', className, title }: { size?: number; tone?: 'forest' | 'light' | 'plain'; className?: string; title?: string }) {
+  const small = size < 28
+  const fill = tone === 'forest' ? 'var(--color-forest)' : tone === 'light' ? 'var(--color-paper)' : 'currentColor'
+  return (
+    <svg width={size} height={size} viewBox="0 0 256 256" className={className} role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
+      <path fill={fill} fillRule="evenodd" d={markPath(small)} />
+      {!small && tone !== 'plain' && <circle cx="128" cy="128" r="13" fill="var(--color-wax)" />}
+    </svg>
+  )
+}
+
+// ---- the seal, and the motifs ----------------------------------------------------------------
 
 /** The outline of a khatam of outer radius r centred on (cx, cy): sixteen points, alternately out and in. */
 export function khatamPath(cx: number, cy: number, r: number, turn = 0): string {
@@ -24,7 +82,7 @@ export function khatamPath(cx: number, cy: number, r: number, turn = 0): string 
   return `M${points.join('L')}Z`
 }
 
-/** The mark: a seal. A disc, the khatam cut in it, a point at its heart. With `drawn`, the star is traced when the mark appears. */
+/** A seal, as a company sets one on a file: a disc, the khatam cut in it, a point at its heart. With `drawn`, the star is traced when the seal appears. */
 export function Seal({ size = 40, tone = 'forest', className, title, drawn }: { size?: number; tone?: 'forest' | 'wax' | 'light'; className?: string; title?: string; drawn?: boolean }) {
   const fill = tone === 'forest' ? 'var(--color-forest)' : tone === 'wax' ? 'var(--color-wax)' : 'var(--color-paper)'
   const ink = tone === 'light' ? 'var(--color-forest)' : 'var(--color-paper)'
@@ -114,6 +172,72 @@ export function Rosette({ className, size = 520 }: { className?: string; size?: 
           return <line key={i} x1={c} y1={c} x2={c + c * 0.98 * Math.sin(a)} y2={c - c * 0.98 * Math.cos(a)} stroke="currentColor" strokeOpacity="0.22" />
         })}
       </g>
+    </svg>
+  )
+}
+
+/*
+ * Guilloché: the engraving of security printing, the fine interlaced lines a
+ * cheque, a banknote or a diploma carries so that it cannot be redrawn by
+ * hand. Here it says "a document that matters", around a seal and along the
+ * head of a sheet. Like the khatam it is geometry, computed: the same wave,
+ * laid over itself with its phase shifted.
+ */
+
+/** A closed wave around a circle: the radius swings by `depth` about `r`, `lobes` times in a turn. */
+export function guillochePath(cx: number, cy: number, r: number, depth: number, lobes: number, phase = 0): string {
+  const steps = lobes * 24
+  const points: string[] = []
+  for (let i = 0; i < steps; i++) {
+    const angle = (2 * Math.PI * i) / steps
+    const radius = r + depth * Math.sin(lobes * angle + phase)
+    points.push(`${(cx + radius * Math.cos(angle)).toFixed(2)} ${(cy + radius * Math.sin(angle)).toFixed(2)}`)
+  }
+  return `M${points.join('L')}Z`
+}
+
+/** A ring of guilloché: `strands` waves of the same shape, each a step further in its swing, so that they braid. */
+export function GuillocheRing({ cx, cy, r, depth, lobes = 16, strands = 6, stroke = 'currentColor', width = 0.5 }: { cx: number; cy: number; r: number; depth: number; lobes?: number; strands?: number; stroke?: string; width?: number }) {
+  return (
+    <g fill="none" stroke={stroke} strokeWidth={width}>
+      {Array.from({ length: strands }, (_, i) => (
+        <path key={i} d={guillochePath(cx, cy, r, depth, lobes, (2 * Math.PI * i) / strands)} />
+      ))}
+    </g>
+  )
+}
+
+/** A band of guilloché along the head of a sheet: one period of the braid, repeated over the whole width. It takes its colour from the text colour. */
+export function GuillocheBand({ className, height = 28, period = 56, strands = 8 }: { className?: string; height?: number; period?: number; strands?: number }) {
+  const id = useId()
+  const mid = height / 2
+  const swing = mid - 2.5
+  const wave = (phase: number, k: number) => {
+    const points: string[] = []
+    for (let i = 0; i <= 48; i++) {
+      const x = (period * i) / 48
+      points.push(`${x.toFixed(2)} ${(mid + swing * Math.sin((2 * Math.PI * k * x) / period + phase)).toFixed(2)}`)
+    }
+    return `M${points.join('L')}`
+  }
+  return (
+    <svg className={className} height={height} width="100%" aria-hidden="true">
+      <defs>
+        <pattern id={id} width={period} height={height} patternUnits="userSpaceOnUse">
+          <g fill="none" stroke="currentColor" strokeWidth="0.55">
+            {Array.from({ length: strands }, (_, i) => (
+              <path key={i} d={wave((2 * Math.PI * i) / strands, 1)} />
+            ))}
+            {/* a tighter wave over the first, at half its height: the second voice of the braid */}
+            {Array.from({ length: 4 }, (_, i) => (
+              <path key={`b${i}`} d={wave((Math.PI * i) / 2, 2)} strokeOpacity="0.55" transform={`translate(0 ${mid / 2}) scale(1 0.5)`} />
+            ))}
+          </g>
+        </pattern>
+      </defs>
+      <rect width="100%" height={height} fill={`url(#${id})`} />
+      <line x1="0" x2="100%" y1="0.5" y2="0.5" stroke="currentColor" strokeWidth="1" />
+      <line x1="0" x2="100%" y1={height - 0.5} y2={height - 0.5} stroke="currentColor" strokeWidth="1" />
     </svg>
   )
 }

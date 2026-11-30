@@ -191,9 +191,9 @@ function totp(secret) {
   fs.mkdirSync(path.join(folder, 'parts'), { recursive: true })
   const identifiers = [{ scheme: 'dz:nif', value: org.nif }]
   fs.writeFileSync(path.join(work, 'issuer.json'), JSON.stringify({ name: org.name, country: 'DZ', identifiers }))
-  fs.writeFileSync(path.join(folder, 'parts', 'identity.json'), JSON.stringify({ type: 'hr.identity', version: '0.1', person: { familyName: 'Benali', givenNames: 'Amine', birth: { date: '1994-05-17' }, identifiers: [{ scheme: 'dz:nin', value: '000000000000000017' }] } }))
+  fs.writeFileSync(path.join(folder, 'parts', 'identity.json'), JSON.stringify({ type: 'hr.identity', version: '0.1', person: { familyName: 'Oukaci', givenNames: 'Nadir', birth: { date: '1994-05-17' }, identifiers: [{ scheme: 'dz:nin', value: '000000000000000017' }] } }))
   fs.writeFileSync(path.join(folder, 'parts', 'employment.json'), JSON.stringify({ type: 'hr.employment', version: '0.1', employer: { name: org.name, identifiers }, hiredOn: '2026-01-05', leftOn: null, contracts: [{ kind: 'cdi', from: '2026-01-05', to: null, position: 'Accountant' }] }))
-  const file = path.join(work, 'amine-benali.hr')
+  const file = path.join(work, 'nadir-oukaci.hr')
   execFileSync('node', [CLI, 'seal', '--dir', folder, '--issuer', path.join(work, 'issuer.json'), '--key', path.join(work, 'key.json'), '--out', file])
   await visitor.goto(WEB + '/verify', { waitUntil: 'networkidle' })
   await visitor.setInputFiles('input[type=file]', file)
@@ -205,7 +205,7 @@ function totp(secret) {
 
   // ---- the directory witnesses the seal: its date is proven, and the holder sees the receipt ----
   ok((await visitor.getByText('Date declared by the issuer, not witnessed').count()) === 1, 'before the seal is witnessed, the page says its date is only declared')
-  const witnessed = path.join(work, 'amine-benali-witnessed.hr')
+  const witnessed = path.join(work, 'nadir-oukaci-witnessed.hr')
   const said = execFileSync('node', [CLI, 'witness', file, '--key', path.join(work, 'key.json'), '--directory', DIRECTORY, '--out', witnessed]).toString()
   ok(/witnessed on \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ, entry \d+ of the log/.test(said), 'the reference tool had the seal witnessed by the directory: ' + said.trim())
   await visitor.getByRole('button', { name: 'Verify another file' }).click()

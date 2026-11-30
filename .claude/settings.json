@@ -3,5 +3,28 @@
     "commit": "",
     "pr": "",
     "sessionUrl": false
+  },
+  "permissions": {
+    "allow": [
+      "Bash(node turn.cjs)",
+      "Bash(curl -s -o /dev/null -w \"5183: %{http_code}\\\\n\" http://127.0.0.1:5183/)",
+      "Bash(curl -s http://127.0.0.1:5183/src/lib/i18n.tsx)",
+      "Bash(node probe2.cjs)",
+      "Bash(node \"C:/Users/zghei/AppData/Local/Temp/claude/f7310f0c13b323a3/60805224-bc47-43bd-8337-803f7110a9b1/scratchpad/insert-more.cjs\")",
+      "Bash(pnpm sync:standard)",
+      "Bash(pnpm check:wording)",
+      "Bash(pnpm exec *)",
+      "Bash(grep -v \"only-export-components\\\\|^$\")",
+      "Bash(pnpm check:examples)",
+      "Bash(pnpm build *)",
+      "Bash(node parts.cjs v9 en 1440)",
+      "Bash(node parts.cjs v10ar ar 1440)",
+      "Bash(node parts.cjs v10m en 390)",
+      "Bash(cd /d/projects/algeria-open-standard && grep -rhoiE \"EN 16931|UBL|Factur-X|ZUGFeRD|PEPPOL|XBRL|SAF-T|ISO 20022|ISO 3166|ISO 4217|ISO 8601|RFC ?[0-9]{4}|JAdES|ETSI [A-Z]+ [0-9 -]+|JSON Schema|schema\\\\.org|vCard|HR Open|OASIS|UN/CEFACT|SCF|IFRS|PCN\" --include=*.md spec formats common README.md 2>/dev/null | sed 's/  */ /g' | sort | uniq -c | sort -rn | head -40)",
+      "Read(//d/projects/algeria-open-standard/**)",
+      "Bash(sed -i 's|href=\"/site.webmanifest\"|href=\"/manifest.json\"|' index.html)",
+      "Bash(sed -i 's|site.webmanifest|manifest.json|' \"C:/Users/zghei/AppData/Local/Temp/claude/f7310f0c13b323a3/60805224-bc47-43bd-8337-803f7110a9b1/scratchpad/logo/final.cjs\")",
+      "Bash(curl -s -o /dev/null -w \"8190 /manifest.json -> %{http_code} %{content_type}\\\\n\" http://127.0.0.1:8190/manifest.json)"
+    ]
   }
 }
